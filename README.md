@@ -37,6 +37,56 @@ flowchart LR
     API -- "Host: kestrel.*" --> TenantB
 ```
 
+#### Request Resolution & Security Guard Flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client as Browser / Client
+    participant MW as tenantContext Middleware
+    participant Cache as Metadata Cache (60s)
+    participant Master as Master DB (tenantos_master)
+    participant Route as Public / Protected Route
+
+    Client->>MW: Request (Host: northwind.lvh.me:5173)
+    MW->>MW: parseTenantHost(Host, BASE_DOMAIN)<br/>ignores X-Tenant-Slug header
+    alt Invalid / multi-level / reserved host
+        MW-->>Client: 404 TENANT_NOT_FOUND
+    else Apex host (lvh.me / www.lvh.me)
+        MW->>Route: req.hostKind = "root"
+    else Single-label tenant slug
+        MW->>Cache: lookup(slug)
+        Cache-->>MW: miss
+        MW->>Master: Tenant.findOne({ slug })
+        alt Tenant missing
+            MW-->>Client: 404 TENANT_NOT_FOUND
+        else Tenant suspended
+            MW-->>Client: 403 TENANT_SUSPENDED
+        else Tenant active
+            MW->>Cache: cache tenant (60s TTL)
+            MW->>Route: req.tenant attached (no dbName leaked)
+        end
+    end
+```
+
+#### Atomic Tenant Provisioning & Compensating Rollback
+
+```mermaid
+flowchart TD
+    Req["POST /api/v1/public/tenants<br/>(root host · 10/hr/IP limit · Zod strict)"] --> Check{"Valid & unused slug?"}
+    Check -- "Invalid" --> E422["422 SLUG_INVALID"]
+    Check -- "Reserved / Taken" --> E409["409 SLUG_RESERVED / SLUG_TAKEN"]
+    Check -- "Yes" --> M1["Create Master Tenant<br/>(status: provisioning)"]
+    M1 --> T1["Open isolated tenantos_&lt;slug&gt; DB<br/>& bind models via createTenantModels(conn)"]
+    T1 --> T2["Seed 3 system roles<br/>(Admin, Manager, Viewer)"]
+    T2 --> T3["Upsert global User (bcrypt 12)<br/>& create Admin Member"]
+    T3 --> M2["Flip Master Tenant to active<br/>& invalidate cache"]
+    M2 --> OK["201 Created { slug, name, url }"]
+    T1 -. "Any error" .-> RB["Compensating Rollback:<br/>dropDatabase() + delete Master Tenant"]
+    T2 -. "Any error" .-> RB
+    T3 -. "Any error" .-> RB
+```
+
 ### Workspace Structure
 
 ```text

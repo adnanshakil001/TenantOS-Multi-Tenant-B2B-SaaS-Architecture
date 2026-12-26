@@ -787,7 +787,7 @@ Each larger phase from §8 is broken into **smaller, single-prompt sub-phases** 
 |---|---:|---|---|---|
 | **P7a** — UI Polish, Motion, Mobile & A11y Pass | 0.5–0.75 d | `§6`, `§7` | `unslop`, `impeccable`, `taste-copywriting`, `animate`, `mobile-native`, `wcag-audit-patterns`, `break-ui` | Consistent empty/loading/error/toast states, Light/Dark contrast check, 140–180ms reduced-motion transitions, 375/768/1280 responsive check, full axe-core zero critical/serious scan |
 | **P7b** — Security Hardening & Live QA Audit | 0.5 d | `§5`, `§5.1`, `§10` | `gstack-cso`, `gstack-qa`, `gstack-review` | Walk T1–T15 threat table, `npm audit --omit=dev --audit-level=high`, cookie/rate-limit check, rerun `audit:isolation` & full manual flow check |
-| **P7c** — CI/CD, Docs & Final Ship | 0.5–0.75 d | `§9`, `§12`, `§13` | `github-actions-templates`, `cicd-automation-workflow-automate`, `gstack-document-generate`, `gstack-ship` *(plus optional `docker-expert`, `api-documenter`)* | `.github/workflows/ci.yml`, `README.md` + `docs/{ARCHITECTURE,API,SECURITY,VERIFICATION}.md`, optional unverified `infra/` Docker/Caddy docs, SC1–SC9 signed off |
+| **P7c** — CI/CD, Docs & Final Ship | 0.5–0.75 d | `§9`, `§12`, `§13` | `github-actions-templates`, `cicd-automation-workflow-automate`, `gstack-document-generate`, `archify`, `gstack-ship` *(plus optional `docker-expert`, `api-documenter`)* | `.github/workflows/ci.yml`, `README.md` + `docs/{ARCHITECTURE,API,SECURITY,VERIFICATION}.md`, architecture/flow visuals (`archify`), optional unverified `infra/` Docker/Caddy docs, SC1–SC9 signed off |
 
 ### Quick Lookup: When You Need a Specific Skill Later
 - **Stuck on a tricky bug / flaking test:** `gstack-investigate`
