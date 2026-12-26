@@ -1,6 +1,10 @@
 import styled from 'styled-components';
+import { BrandingProvider } from './context/BrandingProvider';
+import { getBaseDomain, resolveHostMode } from './lib/host';
+import { LoginShell } from './pages/auth/LoginShell';
+import { RootPortal } from './pages/root/RootPortal';
 
-const Shell = styled.main`
+const Center = styled.main`
   min-height: 100vh;
   display: grid;
   place-items: center;
@@ -9,7 +13,7 @@ const Shell = styled.main`
 
 const Card = styled.section`
   width: 100%;
-  max-width: 520px;
+  max-width: 440px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -18,43 +22,60 @@ const Card = styled.section`
 
 const Title = styled.h1`
   margin: 0 0 8px;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 600;
-  letter-spacing: -0.02em;
 `;
 
-const Body = styled.p`
-  margin: 0;
+const Text = styled.p`
+  margin: 0 0 18px;
   font-size: 14px;
   line-height: 1.5;
   color: var(--text-muted);
 `;
 
-const HostBadge = styled.code`
-  display: inline-block;
-  margin-top: 16px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
-  font-family: var(--font-mono);
-  font-size: 12px;
+const Link = styled.a`
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
   color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--surface-muted);
+  }
 `;
 
 export function App() {
-  const host = typeof window !== 'undefined' ? window.location.host : 'lvh.me';
+  const host = typeof window !== 'undefined' ? window.location.host : getBaseDomain();
+  const resolved = resolveHostMode(host);
+
+  if (resolved.mode === 'root') {
+    return <RootPortal />;
+  }
+
+  if (resolved.mode === 'tenant') {
+    return (
+      <BrandingProvider slug={resolved.slug}>
+        <LoginShell />
+      </BrandingProvider>
+    );
+  }
+
+  const portSuffix = typeof window !== 'undefined' && window.location.port ? `:${window.location.port}` : '';
+  const rootUrl = `http://${getBaseDomain()}${portSuffix}`;
 
   return (
-    <Shell>
+    <Center>
       <Card>
-        <Title>TenantOS</Title>
-        <Body>
-          P0 scaffold is running. Wildcard subdomain resolution, isolated tenant databases, and
-          white-label theming land in P1.
-        </Body>
-        <HostBadge>{host}</HostBadge>
+        <Title>Invalid workspace address</Title>
+        <Text>
+          Open TenantOS on <code>{getBaseDomain()}</code> or a single-level workspace subdomain.
+        </Text>
+        <Link href={rootUrl}>Go to TenantOS</Link>
       </Card>
-    </Shell>
+    </Center>
   );
 }

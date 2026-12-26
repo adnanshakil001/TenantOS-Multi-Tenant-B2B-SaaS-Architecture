@@ -6,7 +6,7 @@ Single source of truth for execution order. Detailed acceptance criteria, threat
 - [x] **P0:** Docs & monorepo scaffold
 - [x] **P1a:** Master DB schemas & `tenantContext`
 - [x] **P1b:** Provisioning service, rollback & seed script (`northwind`, `kestrel`)
-- [ ] **P1c:** Root portal, `BrandingProvider` (+ Light/Dark toggle) & Login shell
+- [x] **P1c:** Root portal, `BrandingProvider` (+ Light/Dark toggle) & Login shell
 - [ ] **P2a:** Bounded LRU `tenantPool` & `createTenantModels`
 - [ ] **P2b:** Global identity auth, host-only cookies & refresh rotation
 - [ ] **P2c:** Web `apiClient`, `AuthProvider` & protected `AppShell`

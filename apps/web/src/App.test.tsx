@@ -1,10 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
+import { ThemeProvider } from './context/ThemeContext';
 
-describe('App scaffold', () => {
-  it('renders the TenantOS placeholder heading', () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { name: 'TenantOS' })).toBeTruthy();
+describe('App host routing', () => {
+  it('renders invalid workspace message for jsdom default localhost host', () => {
+    render(
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole('heading', { name: 'Invalid workspace address' })).toBeTruthy();
   });
 });

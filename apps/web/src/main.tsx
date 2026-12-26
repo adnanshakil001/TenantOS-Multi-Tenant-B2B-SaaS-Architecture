@@ -4,6 +4,7 @@ import '@fontsource/jetbrains-mono/500.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { ThemeProvider } from './context/ThemeContext';
 import { GlobalStyle } from './styles/GlobalStyle';
 
 const rootEl = document.getElementById('root');
@@ -13,7 +14,9 @@ if (!rootEl) {
 
 createRoot(rootEl).render(
   <StrictMode>
-    <GlobalStyle />
-    <App />
+    <ThemeProvider>
+      <GlobalStyle />
+      <App />
+    </ThemeProvider>
   </StrictMode>,
 );

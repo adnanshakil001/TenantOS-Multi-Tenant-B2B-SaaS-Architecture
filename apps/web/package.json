@@ -14,6 +14,7 @@
     "@fontsource-variable/inter": "^5.2.5",
     "@fontsource/jetbrains-mono": "^5.2.5",
     "@tenantos/shared": "0.1.0",
+    "lucide-react": "^0.479.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "styled-components": "^6.1.15"
