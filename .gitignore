@@ -1,6 +1,7 @@
 # Local reference / planning files
 tenantos-implementation-plan.md
 design-references.md
+progress.md
 
 # Environment & secrets
 .env
