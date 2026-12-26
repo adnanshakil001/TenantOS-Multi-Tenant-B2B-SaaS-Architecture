@@ -7,6 +7,7 @@ mongoose.set('sanitizeFilter', true);
 
 let masterConn: Connection | null = null;
 let masterModels: MasterModels | null = null;
+let masterUri: string | null = null;
 
 async function ensureSrvDns(uri: string): Promise<void> {
   if (!uri.startsWith('mongodb+srv://')) return;
@@ -41,8 +42,16 @@ export async function connectMasterDb(uri: string, dbName: string): Promise<Mast
     .asPromise();
 
   masterConn = conn;
+  masterUri = uri;
   masterModels = createMasterModels(conn);
   return masterModels;
+}
+
+export function getMasterUri(): string {
+  if (!masterUri) {
+    throw new Error('Master database URI is not initialized');
+  }
+  return masterUri;
 }
 
 export function getMasterConnection(): Connection | null {
@@ -72,6 +81,7 @@ export async function closeMasterDb(): Promise<void> {
   if (masterConn) {
     await masterConn.close();
     masterConn = null;
+    masterUri = null;
     masterModels = null;
   }
 }
