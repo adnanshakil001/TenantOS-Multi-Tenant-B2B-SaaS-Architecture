@@ -114,18 +114,6 @@ Open in your browser (**no `/etc/hosts` editing needed** — `*.lvh.me` resolves
 - **Kestrel BioLabs (emerald):** `http://kestrel.lvh.me:5173`
 - **API health / readiness:** `http://lvh.me:5173/api/v1/health` · `http://lvh.me:5173/api/v1/ready`
 
-### Seeded Local Accounts *(password: `DemoPass!234` — auth lands in `P2`)*
-
-| Email | `northwind` Role | `kestrel` Role |
-|---|---|---|
-| `admin@northwind.test` | Admin | — |
-| `manager@northwind.test` | Manager | — |
-| `viewer@northwind.test` | Viewer | — |
-| `admin@kestrel.test` | — | Admin |
-| `manager@kestrel.test` | — | Manager |
-| `viewer@kestrel.test` | — | Viewer |
-| `demo@tenantos.test` | **Admin** | **Viewer** |
-
 ---
 
 ## Currently Implemented API Endpoints (`/api/v1`)
