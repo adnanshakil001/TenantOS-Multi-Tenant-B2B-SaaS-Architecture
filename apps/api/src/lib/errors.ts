@@ -1,0 +1,15 @@
+import type { ApiErrorDetail, ErrorCode } from '@tenantos/shared';
+
+export class AppError extends Error {
+  public readonly statusCode: number;
+  public readonly code: ErrorCode;
+  public readonly details?: ApiErrorDetail[];
+
+  constructor(statusCode: number, code: ErrorCode, message: string, details?: ApiErrorDetail[]) {
+    super(message);
+    this.name = 'AppError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
+  }
+}
