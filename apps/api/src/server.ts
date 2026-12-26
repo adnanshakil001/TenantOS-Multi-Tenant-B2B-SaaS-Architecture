@@ -1,19 +1,34 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
+import { closeMasterDb, connectMasterDb } from './db/master.js';
 import { logger } from './lib/logger.js';
 
-const app = createApp(env);
+async function bootstrap(): Promise<void> {
+  if (env.MONGODB_URI) {
+    await connectMasterDb(env.MONGODB_URI, env.MASTER_DB_NAME);
+    logger.info({ masterDb: env.MASTER_DB_NAME }, 'Connected to Master MongoDB');
+  } else {
+    logger.warn('MONGODB_URI is not set; starting API without Master DB connection');
+  }
 
-const server = app.listen(env.PORT, () => {
-  logger.info({ port: env.PORT, baseDomain: env.BASE_DOMAIN }, 'TenantOS API started');
-});
-
-function shutdown(signal: string): void {
-  logger.info({ signal }, 'Shutting down TenantOS API');
-  server.close(() => {
-    process.exit(0);
+  const app = createApp(env);
+  const server = app.listen(env.PORT, () => {
+    logger.info({ port: env.PORT, baseDomain: env.BASE_DOMAIN }, 'TenantOS API started');
   });
+
+  const shutdown = (signal: string): void => {
+    logger.info({ signal }, 'Shutting down TenantOS API');
+    server.close(async () => {
+      await closeMasterDb();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
+bootstrap().catch((err) => {
+  logger.error({ err }, 'Failed to start TenantOS API');
+  process.exit(1);
+});

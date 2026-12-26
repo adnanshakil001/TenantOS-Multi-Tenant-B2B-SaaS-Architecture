@@ -7,7 +7,9 @@ import { env, type AppEnv } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requestIdMiddleware } from './middleware/requestId.js';
+import { createTenantContext } from './middleware/tenantContext.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { publicRouter } from './modules/public/public.routes.js';
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -45,7 +47,11 @@ export function createApp(config: AppEnv = env): express.Express {
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
+  // Health & readiness bypass tenant resolution
   app.use('/api/v1', healthRouter);
+
+  // All other routes resolve tenant strictly from Host header
+  app.use('/api/v1/public', createTenantContext(config.BASE_DOMAIN), publicRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

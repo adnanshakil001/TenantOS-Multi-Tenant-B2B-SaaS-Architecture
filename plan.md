@@ -4,7 +4,7 @@ Single source of truth for execution order. Detailed acceptance criteria, threat
 
 - [x] **Pre-1:** Spec & plan review locked (`D1–D8`, Atlas M0, Mock-first billing, Dark mode, `taste-copywriting`)
 - [x] **P0:** Docs & monorepo scaffold
-- [ ] **P1a:** Master DB schemas & `tenantContext`
+- [x] **P1a:** Master DB schemas & `tenantContext`
 - [ ] **P1b:** Provisioning service, rollback & seed script (`northwind`, `kestrel`)
 - [ ] **P1c:** Root portal, `BrandingProvider` (+ Light/Dark toggle) & Login shell
 - [ ] **P2a:** Bounded LRU `tenantPool` & `createTenantModels`
