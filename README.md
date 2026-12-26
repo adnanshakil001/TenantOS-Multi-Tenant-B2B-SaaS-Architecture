@@ -218,4 +218,3 @@ npm run seed -w apps/api    # Idempotently seed northwind & kestrel
 - [AGENTS.md](AGENTS.md) — Engineering & security invariants
 - [DESIGN.md](DESIGN.md) — Design modes, Light/Dark tokens, WCAG 2.2 AA rules
 - [plan.md](plan.md) — Sub-phase checklist (`P0`–`P7c`)
-- [tenantos-plan.md](tenantos-plan.md) — Full blueprint, threat model, API contract & skill map
