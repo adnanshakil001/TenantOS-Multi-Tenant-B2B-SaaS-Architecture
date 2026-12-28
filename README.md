@@ -1,20 +1,51 @@
 # TenantOS — Multi-Tenant B2B SaaS Architecture
 
-**TenantOS** gives every company (tenant) a physically isolated MongoDB database, a white-labeled workspace, and dynamic role-based permissions behind wildcard subdomains (`northwind.lvh.me`, `kestrel.lvh.me`) — served from a single deployment.
+**TenantOS** is a multi-tenant B2B SaaS platform where every company gets a physically isolated MongoDB database, a white-labeled workspace, and dynamic role-based permissions behind wildcard subdomains (`northwind.lvh.me`, `kestrel.lvh.me`) — all served from a single deployment.
 
 > Derived from **Project 2** of *Advanced MERN Stack Engineering (Vol. IV)*.
 
 ---
 
-## Why TenantOS?
+## Problem Statement
 
-Standard B2B tutorials put a `companyId` field on every document in one shared database. If a single developer forgets a `where` clause, Company A can read Company B's data.
+Most multi-tenant SaaS applications share one database and add a `companyId` column to every document. That design is simple to start, but it creates serious engineering and security risks as the product grows:
 
-TenantOS eliminates that entire failure class:
-- **Physical Database-per-Tenant:** Each tenant gets its own MongoDB database (`tenantos_<slug>`). Models are bound per connection (`createTenantModels(conn)`), never globally.
-- **Strict `Host`-Only Tenant Resolution:** Tenant identity is parsed strictly from the `Host` header suffix-matched to `BASE_DOMAIN` — `X-Tenant-Slug` header spoofing is ignored in every environment.
-- **White-Labeling with WCAG 2.2 AA Contrast:** Subdomains fetch branding before rendering and inject CSS custom properties (`--brand-*`), auto-picking light or dark foreground text (`#FFFFFF` / `#0F172A`), with full Light + Dark mode support (`[data-theme]`).
-- **Compensating Rollback Provisioning:** If creating a workspace fails midway, TenantOS drops the partially created tenant database and deletes the Master control-plane record.
+- **Cross-tenant data leaks:** One missing `where({ companyId })` filter or a clever NoSQL operator payload can expose another company's data.
+- **Tenant spoofing and session bleed:** Trusting a client-supplied tenant header or sharing a wildcard-domain cookie lets a request or session cross tenant boundaries.
+- **Coarse, hard-coded authorization:** Fixed roles and permission checks scattered across controllers slow down customer-specific access requirements and make revocation unreliable.
+- **Generic, single-brand UX:** Every workspace looks identical, and tenant branding changes require frontend redeploys or fragile theme overrides.
+- **Connection and resource exhaustion:** Opening a database connection per request or per tenant does not scale; unbounded tenant connections can overwhelm the database.
+- **Unmetered API usage:** Without per-tenant usage accounting and billing sync, quotas and metered plans are impossible to enforce.
+
+## Our Solution
+
+TenantOS treats tenant isolation as an architectural guarantee rather than a query convention:
+
+| Challenge | How TenantOS solves it |
+|---|---|
+| Accidental cross-tenant reads | **Physical database-per-tenant:** each workspace uses its own `tenantos_<slug>` MongoDB database. Tenant models are bound per connection via `createTenantModels(conn)`, never through global models. |
+| Host/header spoofing | **Strict `Host`-only resolution:** tenant identity is derived from the `Host` header suffix-matched to `BASE_DOMAIN`; client-supplied tenant headers are ignored in every environment. |
+| Cross-subdomain session leakage | **Host-only refresh cookie:** `tenantos_rt` is `HttpOnly`, `SameSite=Lax`, scoped to `/api/v1/auth`, and has no `Domain` attribute, so it is never sent to sibling subdomains. |
+| Stolen or replayed sessions | **Short-lived JWT + refresh rotation:** 15-minute HS256 access tokens cross-check tenant claims against the host, while opaque 32-byte refresh tokens are SHA-256 hashed, rotated on use, and revoke their whole family on replay. |
+| Rigid authorization | **Dynamic RBAC:** per-tenant roles and `resource:action` permissions expand from the database on every request; member changes bump `tokenVersion` for instant revocation. |
+| Generic UX and poor contrast | **White-label theming with WCAG 2.2 AA contrast:** workspaces load their branding before rendering, inject `--brand-*` CSS variables, auto-pick readable foreground colors, and support Light + Dark mode. |
+| Connection exhaustion | **Bounded LRU tenant pool:** a reusable connection pool enforces a cap, evicts idle tenants, never evicts in-flight requests, and drains cleanly on shutdown. |
+| Failed workspace creation | **Compensating rollback provisioning:** if provisioning fails midway, TenantOS drops the partially created tenant database and deletes the Master control-plane record. |
+| Unmetered API usage | **Metered billing pipeline (P6):** an in-memory usage buffer flushes hourly usage buckets, synced by cron through a Mock adapter or Stripe Billing Meters behind an env flag. |
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Runtime & types** | Node.js `>=20`, TypeScript 5 (strict), npm workspaces |
+| **Frontend** | React 19, Vite 6, Styled Components 6, lucide-react, Fontsource (Inter Variable + JetBrains Mono); React Router 7, TanStack Query 5, and React Hook Form land with later UI phases |
+| **Backend** | Express 5, Mongoose 8, Zod, `jsonwebtoken` (HS256), `bcryptjs` (cost 12), `cookie-parser`, `helmet`, `cors`, `express-rate-limit`, Pino + `pino-http`, `dotenv` |
+| **Database** | MongoDB Atlas M0 for development/production; `mongodb-memory-server` for hermetic integration tests |
+| **Auth & security** | Host-only `HttpOnly` refresh cookie, rotated SHA-256-hashed refresh tokens, access JWT with tenant cross-check, global `sanitizeFilter`, strict Zod schemas, platform audit log, Pino redaction |
+| **Testing & quality** | Vitest, Supertest, Testing Library + jsdom, ESLint, Prettier; Playwright + axe-core planned for E2E and accessibility checks |
+| **Billing (planned — P6)** | `MockBillingAdapter` by default; `StripeBillingAdapter` behind `STRIPE_SECRET_KEY`, hourly sync via `node-cron` |
 
 ---
 
