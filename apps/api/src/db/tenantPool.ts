@@ -10,6 +10,8 @@ export interface PoolEntry {
   conn: Connection;
   models: TenantModels;
   lastUsedAt: number;
+  /** Monotonic recency sequence so LRU stays deterministic even when Date.now() ties. */
+  lastUsedSeq: number;
   inFlight: number;
   closing: boolean;
 }
@@ -79,7 +81,13 @@ export function createTenantPool(options: TenantPoolOptions = {}): TenantPool {
   const pendingOpens = new Map<string, Promise<OpenResult>>();
   // Slots promised to in-progress stored opens so concurrent cold opens cannot exceed the cap.
   let reservedSlots = 0;
+  let useSeq = 0;
   let draining = false;
+
+  function touch(entry: PoolEntry): void {
+    entry.lastUsedAt = Date.now();
+    entry.lastUsedSeq = ++useSeq;
+  }
 
   async function openEntry(dbName: string): Promise<PoolEntry> {
     const conn = await mongoose
@@ -91,14 +99,21 @@ export function createTenantPool(options: TenantPoolOptions = {}): TenantPool {
       })
       .asPromise();
 
-    return {
-      dbName,
-      conn,
-      models: createTenantModels(conn),
-      lastUsedAt: Date.now(),
-      inFlight: 0,
-      closing: false,
-    };
+    try {
+      return {
+        dbName,
+        conn,
+        models: createTenantModels(conn),
+        lastUsedAt: Date.now(),
+        lastUsedSeq: 0,
+        inFlight: 0,
+        closing: false,
+      };
+    } catch (err) {
+      // Never leak an open socket if schema compilation fails.
+      await conn.close().catch(() => undefined);
+      throw err;
+    }
   }
 
   async function closeEntry(entry: PoolEntry): Promise<void> {
@@ -115,7 +130,7 @@ export function createTenantPool(options: TenantPoolOptions = {}): TenantPool {
     let oldest: PoolEntry | null = null;
     for (const entry of entries.values()) {
       if (entry.closing || entry.inFlight > 0) continue;
-      if (!oldest || entry.lastUsedAt < oldest.lastUsedAt) oldest = entry;
+      if (!oldest || entry.lastUsedSeq < oldest.lastUsedSeq) oldest = entry;
     }
     return oldest;
   }
@@ -144,6 +159,7 @@ export function createTenantPool(options: TenantPoolOptions = {}): TenantPool {
       // Reserve the slot for the initiating caller so cap eviction can never pick
       // this brand-new idle entry before its lease begins.
       entry.inFlight = 1;
+      touch(entry);
       entries.set(dbName, entry);
       return { entry, stored: true };
     } finally {
@@ -159,7 +175,7 @@ export function createTenantPool(options: TenantPoolOptions = {}): TenantPool {
       const existing = entries.get(dbName);
       if (existing && !existing.closing && existing.conn.readyState === 1) {
         existing.inFlight += 1;
-        existing.lastUsedAt = Date.now();
+        touch(existing);
         return { entry: existing, temporary: false };
       }
       if (existing) {
@@ -187,13 +203,17 @@ export function createTenantPool(options: TenantPoolOptions = {}): TenantPool {
       if (result.stored && result.entry) {
         if (!initiator) {
           result.entry.inFlight += 1;
-          result.entry.lastUsedAt = Date.now();
+          touch(result.entry);
         }
         return { entry: result.entry, temporary: false };
       }
 
       // Never block or reject requests when all pooled slots are busy.
       const temp = await openEntry(dbName);
+      if (draining) {
+        await closeEntry(temp);
+        throw new Error('Tenant pool is draining');
+      }
       temp.inFlight = 1;
       return { entry: temp, temporary: true };
     }
@@ -231,7 +251,7 @@ export function createTenantPool(options: TenantPoolOptions = {}): TenantPool {
         return await fn(lease.entry.models, lease.entry.conn);
       } finally {
         lease.entry.inFlight = Math.max(0, lease.entry.inFlight - 1);
-        lease.entry.lastUsedAt = Date.now();
+        touch(lease.entry);
         if (lease.temporary) {
           await closeEntry(lease.entry);
         }

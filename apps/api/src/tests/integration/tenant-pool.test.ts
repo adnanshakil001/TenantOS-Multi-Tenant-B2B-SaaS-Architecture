@@ -1,7 +1,7 @@
 import type { Connection } from 'mongoose';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { tenantDbName } from '@tenantos/shared';
 import { closeMasterDb, connectMasterDb, getMasterUri } from '../../db/master.js';
 import { createTenantPool } from '../../db/tenantPool.js';
@@ -123,6 +123,40 @@ describe('bounded LRU tenantPool', () => {
       expect(stats.entries.map((e) => e.dbName).sort()).toEqual([DB_B, DB_C].sort());
       expect(connA!.readyState).toBe(0);
     } finally {
+      await pool.drainAll();
+    }
+  });
+
+  it('keeps true LRU order when timestamps tie by refreshing recency on use', async () => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    const pool = createTenantPool({
+      maxConnections: 2,
+      idleTtlMs: 60_000,
+      evictionIntervalMs: 0,
+    });
+
+    try {
+      let connA: Connection | null = null;
+      let connB: Connection | null = null;
+      await pool.withTenantDb(DB_A, async (_models, conn) => {
+        connA = conn;
+      });
+      await pool.withTenantDb(DB_B, async (_models, conn) => {
+        connB = conn;
+      });
+      // Re-use A so B becomes least-recently-used even with identical timestamps.
+      await pool.withTenantDb(DB_A, async (_models, conn) => {
+        expect(conn).toBe(connA);
+      });
+
+      await pool.withTenantDb(DB_C, async () => undefined);
+
+      const stats = pool.stats();
+      expect(stats.entries.map((e) => e.dbName).sort()).toEqual([DB_A, DB_C].sort());
+      expect(connB!.readyState).toBe(0);
+      expect(connA!.readyState).toBe(1);
+    } finally {
+      nowSpy.mockRestore();
       await pool.drainAll();
     }
   });
