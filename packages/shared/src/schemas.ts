@@ -22,3 +22,61 @@ export interface ProvisionTenantResponse {
   name: string;
   url: string;
 }
+
+export const loginSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email('Valid email is required').max(120),
+    password: z
+      .string()
+      .min(1, 'Password is required')
+      .max(72, 'Password must be at most 72 characters'),
+  })
+  .strict();
+
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+}
+
+export interface AuthTenant {
+  slug: string;
+  name: string;
+}
+
+export interface AuthRoleSummary {
+  id: string;
+  key: string;
+  name: string;
+}
+
+export interface AuthFeatureFlags {
+  tasks: boolean;
+  auditLog: boolean;
+  customBranding: boolean;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  user: AuthUser;
+  tenant: AuthTenant;
+  permissions: string[];
+}
+
+export interface RefreshResponse {
+  accessToken: string;
+}
+
+export interface AuthMeResponse {
+  user: AuthUser;
+  tenant: AuthTenant;
+  member: {
+    id: string;
+    status: 'active' | 'suspended';
+  };
+  roles: AuthRoleSummary[];
+  permissions: string[];
+  featureFlags: AuthFeatureFlags;
+}

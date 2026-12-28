@@ -9,7 +9,7 @@ Single source of truth for execution order. Detailed acceptance criteria, threat
 - [x] **P1b:** Provisioning service, rollback & seed script (`northwind`, `kestrel`)
 - [x] **P1c:** Root portal, `BrandingProvider` (+ Light/Dark toggle) & Login shell
 - [x] **P2a:** Bounded LRU `tenantPool` & `createTenantModels`
-- [ ] **P2b:** Global identity auth, host-only cookies & refresh rotation
+- [x] **P2b:** Global identity auth, host-only cookies & refresh rotation
 - [ ] **P2c:** Web `apiClient`, `AuthProvider` & protected `AppShell`
 - [ ] **P3a:** `authorize` guard + Projects & Tasks API
 - [ ] **P3b:** Projects, Tasks Board/List UI & permission guards

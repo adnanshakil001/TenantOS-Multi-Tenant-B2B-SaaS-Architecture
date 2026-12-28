@@ -9,6 +9,7 @@ import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requestIdMiddleware } from './middleware/requestId.js';
 import { createTenantContext } from './middleware/tenantContext.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { publicRouter } from './modules/public/public.routes.js';
 
@@ -60,7 +61,9 @@ export function createApp(config: AppEnv = env): express.Express {
   app.use('/api/v1', healthRouter);
 
   // All other routes resolve tenant strictly from Host header
-  app.use('/api/v1/public', createTenantContext(config.BASE_DOMAIN), publicRouter);
+  const tenantContext = createTenantContext(config.BASE_DOMAIN);
+  app.use('/api/v1/public', tenantContext, publicRouter);
+  app.use('/api/v1/auth', tenantContext, authRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

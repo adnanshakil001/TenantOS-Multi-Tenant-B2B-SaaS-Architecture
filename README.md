@@ -57,7 +57,7 @@ flowchart LR
     Vite["Vite Dev Server (:5173)<br/>/api proxy (changeOrigin: false)"]
     API["Express 5 API (:4000)<br/>requestId → pino → helmet → cors → tenantContext"]
     Cache["Tenant Metadata Cache<br/>(60s TTL, invalidate on edit)"]
-    Master[("Master DB: tenantos_master<br/>tenants · users")]
+    Master[("Master DB: tenantos_master<br/>tenants · users · refreshTokens<br/>platformAuditLogs")]
     TenantA[("Tenant DB: tenantos_northwind<br/>roles · members · invites<br/>projects · tasks · auditLogs")]
     TenantB[("Tenant DB: tenantos_kestrel<br/>roles · members · invites<br/>projects · tasks · auditLogs")]
 
@@ -126,9 +126,9 @@ flowchart TD
 │   └── src/
 │       ├── config/        # Zod-validated env loader (resolves repo-root .env)
 │       ├── db/            # Master DB, bounded LRU tenantPool, isolated tenantModels factory
-│       ├── lib/           # host parser, bcryptjs hashing, AppError, pino logger
-│       ├── middleware/    # requestId, tenantContext, validateBody, errorHandler
-│       ├── modules/       # health, public, tenants (provisioning + rollback)
+│       ├── lib/           # host parser, bcryptjs, JWT/refresh tokens, cookies, platform audit, AppError, pino logger
+│       ├── middleware/    # requestId, tenantContext, authenticate, validateBody, errorHandler
+│       ├── modules/       # health, public, tenants (provisioning + rollback), auth (login/refresh/logout/me)
 │       ├── scripts/       # idempotent seed.ts (northwind & kestrel)
 │       └── tests/         # unit + integration (mongodb-memory-server)
 └── apps/web/              # React 19 + Vite + TypeScript + Styled Components 6
@@ -152,7 +152,8 @@ flowchart TD
 | **P1b** | Atomic tenant provisioning (`POST /public/tenants`) + rollback + `seed.ts` | ✅ Done |
 | **P1c** | Root portal, Create Workspace wizard, `BrandingProvider`, Light/Dark mode, WCAG contrast | ✅ Done |
 | **P2a** | Bounded LRU `tenantPool` (`withTenantDb` lease, idle eviction, `drainAll`) + `/ready` pool stats | ✅ Done |
-| **P2b–P2c** | JWT auth, host-scoped refresh cookies, `AppShell` | ⏳ Next |
+| **P2b** | Auth API: bcrypt login, host-only refresh cookie, rotation + reuse family revocation, `authenticate` + `/auth/me` | ✅ Done |
+| **P2c** | Web `apiClient`, `AuthProvider` & `AppShell` | ⏳ Next |
 | **P3a–P3c** | Projects & Tasks CRUD, `authorize` guard, Mid-Project Security Audit (`audit:isolation`) | ⏳ Planned |
 | **P4a–P4c** | Dynamic RBAC matrix UI, invites, feature flags, tenant audit log | ⏳ Planned |
 | **P5a–P5b** | Self-serve Branding Studio with live preview & contrast badges | ⏳ Planned |
@@ -175,6 +176,8 @@ MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>.mongodb.net/?retryWrites=true&
 MASTER_DB_NAME=tenantos_master
 BASE_DOMAIN=lvh.me
 JWT_ACCESS_SECRET=<64-byte random hex>
+ACCESS_TOKEN_TTL=15m
+REFRESH_TOKEN_TTL_DAYS=7
 PORT=4000
 MAX_TENANT_CONNECTIONS=20
 TENANT_IDLE_TTL_MS=600000
@@ -209,6 +212,10 @@ Open in your browser (**no `/etc/hosts` editing needed** — `*.lvh.me` resolves
 | `GET /public/tenant-config` | Tenant subdomain | Public branding JSON (`slug`, `name`, `branding` only — never `dbName`) |
 | `GET /public/tenants/check-slug?slug=` | Root (`lvh.me`) | Live slug availability (`available` / `invalid` / `reserved` / `taken`) |
 | `POST /public/tenants` | Root (`lvh.me`) | Provisions tenant DB, 3 system roles, owner user/member (10/hr/IP limit, rollback on failure) |
+| `POST /auth/login` | Tenant subdomain | Email/password login (10/min/IP) → `{ accessToken, user, tenant, permissions }` + host-only `tenantos_rt` cookie |
+| `POST /auth/refresh` | Tenant subdomain | Rotates the refresh cookie, returns a fresh `accessToken`; token replay revokes the whole family |
+| `POST /auth/logout` | Tenant subdomain | Revokes the refresh token family, clears the cookie, returns `204` (idempotent) |
+| `GET /auth/me` | Tenant subdomain | Bearer-authenticated `{ user, tenant, member, roles, permissions, featureFlags }` |
 
 All error responses use a consistent envelope:
 ```json
@@ -243,7 +250,10 @@ npm run seed -w apps/api    # Idempotently seed northwind & kestrel
 - Mongoose `sanitizeFilter: true` enabled globally against NoSQL operator injection.
 - Pino logger redacts `authorization`, `cookie`, `set-cookie`, `password`, and tokens.
 - Strict Zod `.strict()` payload validation, `helmet` security headers, `100kb` JSON body limit, and `BASE_DOMAIN`-scoped CORS regex.
-- Password hashing via `bcryptjs` (cost `12`).
+- Password hashing via `bcryptjs` (cost `12`) with dummy-hash timing equalization on unknown emails.
+- Access JWT (HS256, 15 min) cross-checks `tid`/`tslug` against the host-resolved tenant; mismatches return `403 TENANT_MISMATCH` and write `platformAuditLogs` (`cross_tenant.access_attempt`).
+- Refresh tokens are 32 random bytes stored only as SHA-256 hashes, rotated on every refresh; replay revokes the whole family and audits `refresh_token.reuse`.
+- Refresh cookie is host-only (`HttpOnly`, `SameSite=Lax`, `Path=/api/v1/auth`, no `Domain`, `Secure` in production) so it never crosses subdomains.
 
 ---
 

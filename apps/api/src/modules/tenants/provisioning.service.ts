@@ -14,6 +14,7 @@ import { createTenantModels } from '../../db/tenantModels.js';
 import { AppError } from '../../lib/errors.js';
 import { logger } from '../../lib/logger.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
+import { writePlatformAudit } from '../../lib/platformAudit.js';
 import { invalidateTenantCache } from '../../middleware/tenantContext.js';
 
 export interface ProvisionHooks {
@@ -106,6 +107,9 @@ export async function provisionTenant(
       .asPromise();
 
     const tenantModels = createTenantModels(tenantConn);
+    // Wait for background autoIndex creation so a later rollback dropDatabase() cannot race
+    // with pending index builds that would recreate collections after the drop.
+    await Promise.all(Object.values(tenantModels).map((model) => model.init()));
 
     // Seed immutable system roles (Admin, Manager, Viewer)
     const seededRoles = await tenantModels.Role.insertMany(
@@ -150,6 +154,15 @@ export async function provisionTenant(
     tenantDoc.status = 'active';
     await tenantDoc.save();
     invalidateTenantCache(slug);
+
+    await writePlatformAudit({
+      event: 'tenant.provisioned',
+      severity: 'info',
+      tenantId: tenantDoc._id,
+      tenantSlug: slug,
+      actorUserId: user._id,
+      meta: { slug, plan: tenantDoc.plan },
+    });
 
     logger.info({ slug, dbName }, 'Provisioned new tenant workspace');
 

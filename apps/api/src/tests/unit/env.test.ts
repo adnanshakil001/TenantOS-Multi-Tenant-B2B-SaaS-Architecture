@@ -10,6 +10,18 @@ describe('env config', () => {
     expect(parsed.TRUST_PROXY).toBe(false);
     expect(parsed.MAX_TENANT_CONNECTIONS).toBe(20);
     expect(parsed.TENANT_IDLE_TTL_MS).toBe(600_000);
+    expect(parsed.ACCESS_TOKEN_TTL).toBe('15m');
+    expect(parsed.REFRESH_TOKEN_TTL_DAYS).toBe(7);
+  });
+
+  it('validates token TTL config', () => {
+    expect(loadEnv({ NODE_ENV: 'test', ACCESS_TOKEN_TTL: '1h' }).ACCESS_TOKEN_TTL).toBe('1h');
+    expect(loadEnv({ NODE_ENV: 'test', REFRESH_TOKEN_TTL_DAYS: '30' }).REFRESH_TOKEN_TTL_DAYS).toBe(
+      30,
+    );
+    expect(() => loadEnv({ NODE_ENV: 'test', ACCESS_TOKEN_TTL: '0m' })).toThrow();
+    expect(() => loadEnv({ NODE_ENV: 'test', ACCESS_TOKEN_TTL: 'fifteen' })).toThrow();
+    expect(() => loadEnv({ NODE_ENV: 'test', REFRESH_TOKEN_TTL_DAYS: '0' })).toThrow();
   });
 
   it('rejects invalid pool limits', () => {

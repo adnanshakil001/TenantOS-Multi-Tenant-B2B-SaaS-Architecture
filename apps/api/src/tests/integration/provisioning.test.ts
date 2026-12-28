@@ -16,6 +16,8 @@ describe('tenant provisioning', () => {
     BASE_DOMAIN: 'lvh.me',
     MASTER_DB_NAME: 'tenantos_master_prov_test',
     LOG_LEVEL: 'silent',
+    ACCESS_TOKEN_TTL: '15m',
+    REFRESH_TOKEN_TTL_DAYS: 7,
     TRUST_PROXY: false,
     MAX_TENANT_CONNECTIONS: 20,
     TENANT_IDLE_TTL_MS: 600_000,
