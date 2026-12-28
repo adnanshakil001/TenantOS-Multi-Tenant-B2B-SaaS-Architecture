@@ -4,6 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TenantOS</title>
+    <script>
+      // Boot theme before first paint (must match STORAGE_KEY in ThemeContext.tsx)
+      (function () {
+        try {
+          var mode = localStorage.getItem('tenantos_theme');
+          if (mode !== 'light' && mode !== 'dark') {
+            mode =
+              window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', mode);
+        } catch (e) {
+          /* ignore storage errors */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

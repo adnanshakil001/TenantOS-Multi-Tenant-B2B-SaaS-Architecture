@@ -6,7 +6,7 @@ import { createApp } from '../../app.js';
 import { closeMasterDb, connectMasterDb, getMasterModels, getMasterUri } from '../../db/master.js';
 import { createTenantModels } from '../../db/tenantModels.js';
 import { invalidateTenantCache } from '../../middleware/tenantContext.js';
-import { provisionTenant } from '../../modules/tenants/provisioning.service.js';
+import { cleanupStaleProvisioning, provisionTenant } from '../../modules/tenants/provisioning.service.js';
 
 describe('tenant provisioning', () => {
   let mongod: MongoMemoryServer;
@@ -16,6 +16,9 @@ describe('tenant provisioning', () => {
     BASE_DOMAIN: 'lvh.me',
     MASTER_DB_NAME: 'tenantos_master_prov_test',
     LOG_LEVEL: 'silent',
+    TRUST_PROXY: false,
+    MAX_TENANT_CONNECTIONS: 20,
+    TENANT_IDLE_TTL_MS: 600_000,
   });
 
   beforeAll(async () => {
@@ -176,6 +179,124 @@ describe('tenant provisioning', () => {
       expect(collections).toHaveLength(0);
     } finally {
       await checkConn.close();
+    }
+  });
+
+  it('requires the existing password for an email that already has an account', async () => {
+    const first = await provisionTenant(
+      {
+        slug: 'acme-one',
+        name: 'Acme One',
+        ownerName: 'Avery',
+        ownerEmail: 'shared@acme.test',
+        ownerPassword: 'Password!123',
+      },
+      'lvh.me',
+    );
+    expect(first.slug).toBe('acme-one');
+
+    // Wrong password must not silently attach the existing identity to a new workspace.
+    const wrong = await request(app)
+      .post('/api/v1/public/tenants')
+      .set('Host', 'lvh.me')
+      .send({
+        slug: 'acme-two',
+        name: 'Acme Two',
+        ownerName: 'Impostor',
+        ownerEmail: 'shared@acme.test',
+        ownerPassword: 'WrongPassword!9',
+      });
+    expect(wrong.status).toBe(409);
+    expect(wrong.body.error.code).toBe('EMAIL_IN_USE');
+    const { Tenant, User } = getMasterModels();
+    expect(await Tenant.exists({ slug: 'acme-two' })).toBeNull();
+
+    // Correct password reuses the same global user identity.
+    const right = await request(app)
+      .post('/api/v1/public/tenants')
+      .set('Host', 'lvh.me')
+      .send({
+        slug: 'acme-three',
+        name: 'Acme Three',
+        ownerName: 'Avery',
+        ownerEmail: 'shared@acme.test',
+        ownerPassword: 'Password!123',
+      });
+    expect(right.status).toBe(201);
+    expect(await User.countDocuments({ email: 'shared@acme.test' })).toBe(1);
+  });
+
+  it('maps concurrent duplicate-slug provisioning to 409 SLUG_TAKEN', async () => {
+    const results = await Promise.allSettled([
+      provisionTenant(
+        {
+          slug: 'race-co',
+          name: 'Race Co',
+          ownerName: 'One',
+          ownerEmail: 'one@race.test',
+          ownerPassword: 'Password!123',
+        },
+        'lvh.me',
+      ),
+      provisionTenant(
+        {
+          slug: 'race-co',
+          name: 'Race Co 2',
+          ownerName: 'Two',
+          ownerEmail: 'two@race.test',
+          ownerPassword: 'Password!123',
+        },
+        'lvh.me',
+      ),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0]!.reason as { statusCode?: number }).statusCode).toBe(409);
+    expect((rejected[0]!.reason as { code?: string }).code).toBe('SLUG_TAKEN');
+  });
+
+  it('cleans up only stale provisioning tenants and drops their databases', async () => {
+    const { Tenant } = getMasterModels();
+    const old = await Tenant.create({
+      slug: 'stale-co',
+      name: 'Stale Co',
+      dbName: 'tenantos_stale_co',
+      billingEmail: 'owner@stale.test',
+      status: 'provisioning',
+    });
+    await Tenant.create({
+      slug: 'fresh-co',
+      name: 'Fresh Co',
+      dbName: 'tenantos_fresh_co',
+      billingEmail: 'owner@fresh.test',
+      status: 'provisioning',
+    });
+    await Tenant.collection.updateOne(
+      { _id: old._id },
+      { $set: { createdAt: new Date(Date.now() - 30 * 60_000) } },
+    );
+
+    const staleConn = await mongoose
+      .createConnection(getMasterUri(), { dbName: 'tenantos_stale_co' })
+      .asPromise();
+    await staleConn.collection('roles').insertOne({ key: 'admin' });
+
+    try {
+      const cleaned = await cleanupStaleProvisioning(10 * 60_000);
+      expect(cleaned).toBe(1);
+      expect(await Tenant.exists({ slug: 'stale-co' })).toBeNull();
+      expect(await Tenant.exists({ slug: 'fresh-co' })).not.toBeNull();
+
+      const collections = await staleConn.db!.listCollections().toArray();
+      expect(collections).toHaveLength(0);
+    } finally {
+      await staleConn.close();
+      // sanitizeFilter is global, so avoid `$in` in the cleanup filter.
+      await Tenant.deleteMany({ slug: 'stale-co' });
+      await Tenant.deleteMany({ slug: 'fresh-co' });
     }
   });
 });

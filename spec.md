@@ -1,6 +1,7 @@
 # TenantOS — Specification (`spec.md`)
 
-> Derived from `tenantos-plan.md` (v1.2) and `PROJECT.pdf` (Project 2). Any scope change must update this file first.
+> Derived from `tenantos-plan.md` (v1.2) (Project 2). Any scope change must update this file first.
+> What's implemented so far is summarized in `README.md` (Build Status + implemented endpoints).
 
 ## Locked Decisions
 - **Scope:** TenantOS only (Multi-Tenant B2B SaaS Architecture)

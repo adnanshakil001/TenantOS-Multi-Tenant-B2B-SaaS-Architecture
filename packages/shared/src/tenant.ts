@@ -27,6 +27,7 @@ export const RESERVED_SUBDOMAINS = new Set([
   'localhost',
   'lvh',
   'test',
+  'master',
 ]);
 
 export type SlugValidationResult =

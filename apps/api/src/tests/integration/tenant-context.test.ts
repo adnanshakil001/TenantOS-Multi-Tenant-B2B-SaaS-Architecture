@@ -13,6 +13,9 @@ describe('tenantContext & public routes', () => {
     BASE_DOMAIN: 'lvh.me',
     MASTER_DB_NAME: 'tenantos_master_test',
     LOG_LEVEL: 'silent',
+    TRUST_PROXY: false,
+    MAX_TENANT_CONNECTIONS: 20,
+    TENANT_IDLE_TTL_MS: 600_000,
   });
 
   beforeAll(async () => {
@@ -31,10 +34,18 @@ describe('tenantContext & public routes', () => {
     await Tenant.deleteMany({});
   });
 
-  it('reports ready when Master DB is connected', async () => {
+  it('reports ready with pool stats when Master DB is connected', async () => {
     const res = await request(app).get('/api/v1/ready').set('Host', 'lvh.me');
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ ok: true, db: 'up' });
+    expect(res.body.data).toMatchObject({ ok: true, db: 'up' });
+    expect(res.body.data.pool).toMatchObject({
+      maxConnections: 20,
+      idleTtlMs: 600_000,
+    });
+    expect(typeof res.body.data.pool.size).toBe('number');
+    expect(typeof res.body.data.pool.totalInFlight).toBe('number');
+    // Never leak tenant identifiers through readiness.
+    expect(res.body.data.pool.entries).toBeUndefined();
   });
 
   it('checks slug availability on root host only', async () => {
@@ -109,6 +120,7 @@ describe('tenantContext & public routes', () => {
     expect(res.body.data.branding.primaryColor).toBe('#4338CA');
     expect(res.body.data.dbName).toBeUndefined();
     expect(res.body.data.billingEmail).toBeUndefined();
+    expect(res.headers['cache-control']).toBe('no-store');
   });
 
   it('returns 404 for unknown/multi-level hosts and 403 for suspended tenants', async () => {

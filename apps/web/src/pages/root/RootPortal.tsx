@@ -390,9 +390,12 @@ export function RootPortal() {
     const clean = slug.trim().toLowerCase();
     if (clean.length < 3) {
       setSlugStatus(null);
+      setCheckingSlug(false);
       return;
     }
 
+    // `cancelled` drops out-of-date responses when the slug changes mid-request.
+    let cancelled = false;
     const timer = window.setTimeout(async () => {
       setCheckingSlug(true);
       try {
@@ -400,17 +403,20 @@ export function RootPortal() {
           `${getApiBase()}/public/tenants/check-slug?slug=${encodeURIComponent(clean)}`,
         );
         const body = await res.json().catch(() => null);
-        if (res.ok && body?.data) {
+        if (!cancelled && res.ok && body?.data) {
           setSlugStatus(body.data as SlugCheckResponse);
         }
       } catch {
-        setSlugStatus(null);
+        if (!cancelled) setSlugStatus(null);
       } finally {
-        setCheckingSlug(false);
+        if (!cancelled) setCheckingSlug(false);
       }
     }, 300);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [slug]);
 
   const handleSubmit = async (e: FormEvent) => {

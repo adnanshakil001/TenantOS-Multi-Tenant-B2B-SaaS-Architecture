@@ -65,7 +65,8 @@ export function App() {
   }
 
   const portSuffix = typeof window !== 'undefined' && window.location.port ? `:${window.location.port}` : '';
-  const rootUrl = `http://${getBaseDomain()}${portSuffix}`;
+  const protocol = typeof window !== 'undefined' ? window.location.protocol : 'http:';
+  const rootUrl = `${protocol}//${getBaseDomain()}${portSuffix}`;
 
   return (
     <Center>

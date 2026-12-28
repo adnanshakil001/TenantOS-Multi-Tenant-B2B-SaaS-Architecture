@@ -40,6 +40,8 @@ publicRouter.get('/tenant-config', requireTenant, (req, res) => {
     name: tenant.name,
     branding: tenant.branding,
   };
+  // Branding can change at any time; never let the browser serve a stale cached copy.
+  res.set('Cache-Control', 'no-store');
   res.status(200).json({ data });
 });
 

@@ -1,13 +1,14 @@
 # TenantOS — Build Plan (`plan.md`)
 
 Single source of truth for execution order. Detailed acceptance criteria, threat model, and skill map live in `tenantos-plan.md` (v1.2).
+> What's implemented so far is summarized in `README.md` (Build Status + implemented endpoints).
 
 - [x] **Pre-1:** Spec & plan review locked (`D1–D8`, Atlas M0, Mock-first billing, Dark mode, `taste-copywriting`)
 - [x] **P0:** Docs & monorepo scaffold
 - [x] **P1a:** Master DB schemas & `tenantContext`
 - [x] **P1b:** Provisioning service, rollback & seed script (`northwind`, `kestrel`)
 - [x] **P1c:** Root portal, `BrandingProvider` (+ Light/Dark toggle) & Login shell
-- [ ] **P2a:** Bounded LRU `tenantPool` & `createTenantModels`
+- [x] **P2a:** Bounded LRU `tenantPool` & `createTenantModels`
 - [ ] **P2b:** Global identity auth, host-only cookies & refresh rotation
 - [ ] **P2c:** Web `apiClient`, `AuthProvider` & protected `AppShell`
 - [ ] **P3a:** `authorize` guard + Projects & Tasks API

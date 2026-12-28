@@ -4,6 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { env, type AppEnv } from './config/env.js';
+import { tenantPool } from './db/tenantPool.js';
 import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requestIdMiddleware } from './middleware/requestId.js';
@@ -18,6 +19,14 @@ function escapeRegex(value: string): string {
 export function createApp(config: AppEnv = env): express.Express {
   const app = express();
   app.disable('x-powered-by');
+  if (config.TRUST_PROXY) {
+    // Trust exactly one reverse-proxy hop (Caddy/Cloudflare) so req.ip is the client.
+    app.set('trust proxy', 1);
+  }
+  tenantPool.configure({
+    maxConnections: config.MAX_TENANT_CONNECTIONS,
+    idleTtlMs: config.TENANT_IDLE_TTL_MS,
+  });
 
   const allowedOriginRegex = new RegExp(
     `^https?://([a-z0-9-]+\\.)?${escapeRegex(config.BASE_DOMAIN)}(:\\d+)?$`,

@@ -1,23 +1,38 @@
 import {
   ERROR_CODES,
   SYSTEM_ROLES,
+  TENANT_DB_NAME_REGEX,
   tenantDbName,
   validateTenantSlug,
   type ProvisionTenantInput,
   type ProvisionTenantResponse,
 } from '@tenantos/shared';
-import mongoose, { type Connection } from 'mongoose';
+import mongoose, { type Connection, type Types } from 'mongoose';
 import { getMasterModels, getMasterUri } from '../../db/master.js';
+import type { UserDoc } from '../../db/masterModels.js';
 import { createTenantModels } from '../../db/tenantModels.js';
 import { AppError } from '../../lib/errors.js';
 import { logger } from '../../lib/logger.js';
-import { hashPassword } from '../../lib/password.js';
+import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { invalidateTenantCache } from '../../middleware/tenantContext.js';
 
 export interface ProvisionHooks {
   /** Test-only hook to simulate a failure mid-provisioning and verify compensating rollback. */
   afterRolesSeeded?: () => Promise<void> | void;
 }
+
+const STALE_PROVISIONING_MS = 10 * 60_000;
+
+/** Returns the first indexed field of a Mongo duplicate-key (E11000) error, or null. */
+function duplicateKeyField(err: unknown): string | null {
+  if (!err || typeof err !== 'object' || (err as { code?: unknown }).code !== 11000) return null;
+  const pattern = (err as { keyPattern?: Record<string, unknown> }).keyPattern;
+  if (!pattern || typeof pattern !== 'object') return null;
+  return Object.keys(pattern)[0] ?? null;
+}
+
+const EMAIL_IN_USE_MESSAGE =
+  'That email already has an account. Enter its existing password to create another workspace.';
 
 export async function provisionTenant(
   input: ProvisionTenantInput,
@@ -45,21 +60,39 @@ export async function provisionTenant(
     throw new AppError(409, ERROR_CODES.SLUG_TAKEN, 'That workspace URL is already taken.');
   }
 
-  const tenantDoc = await Tenant.create({
-    slug,
-    name: input.name,
-    dbName,
-    billingEmail: input.ownerEmail,
-    status: 'provisioning',
-    branding: {
-      primaryColor: input.primaryColor ?? '#2D4ED8',
-      secondaryColor: input.secondaryColor ?? '#1B2430',
-      accentColor: input.accentColor ?? '#0E8F7E',
-      logoUrl: '',
-      tagline: input.tagline ?? '',
-      borderRadius: 10,
-    },
-  });
+  // A global User identity is reused across workspaces, but only after proving ownership
+  // with the existing password. Never silently attach an existing user (or drop the password).
+  const existingUser: UserDoc | null = await User.findOne({ email: input.ownerEmail }).exec();
+  if (existingUser) {
+    const passwordMatches = await verifyPassword(input.ownerPassword, existingUser.passwordHash);
+    if (!passwordMatches) {
+      throw new AppError(409, ERROR_CODES.EMAIL_IN_USE, EMAIL_IN_USE_MESSAGE);
+    }
+  }
+
+  let tenantDoc;
+  try {
+    tenantDoc = await Tenant.create({
+      slug,
+      name: input.name,
+      dbName,
+      billingEmail: input.ownerEmail,
+      status: 'provisioning',
+      branding: {
+        primaryColor: input.primaryColor ?? '#2D4ED8',
+        secondaryColor: input.secondaryColor ?? '#1B2430',
+        accentColor: input.accentColor ?? '#0E8F7E',
+        logoUrl: '',
+        tagline: input.tagline ?? '',
+        borderRadius: 10,
+      },
+    });
+  } catch (err) {
+    if (duplicateKeyField(err) === 'slug') {
+      throw new AppError(409, ERROR_CODES.SLUG_TAKEN, 'That workspace URL is already taken.');
+    }
+    throw err;
+  }
 
   let tenantConn: Connection | null = null;
 
@@ -95,7 +128,7 @@ export async function provisionTenant(
     }
 
     // Find or create global User identity (same email can join multiple workspaces)
-    let user = await User.findOne({ email: input.ownerEmail }).exec();
+    let user = existingUser;
     if (!user) {
       const passwordHash = await hashPassword(input.ownerPassword);
       user = await User.create({
@@ -149,10 +182,67 @@ export async function provisionTenant(
       logger.error({ err: delErr, slug }, 'Failed to delete Master tenant record during rollback');
     }
 
+    // Race-safe mapping for concurrent requests: unique index violations become 409s.
+    const dupField = duplicateKeyField(err);
+    if (dupField === 'email') {
+      throw new AppError(409, ERROR_CODES.EMAIL_IN_USE, EMAIL_IN_USE_MESSAGE);
+    }
+    if (dupField === 'slug') {
+      throw new AppError(409, ERROR_CODES.SLUG_TAKEN, 'That workspace URL is already taken.');
+    }
     throw err;
   } finally {
     if (tenantConn && tenantConn.readyState === 1) {
       await tenantConn.close().catch(() => undefined);
     }
   }
+}
+
+/**
+ * Compensating cleanup for a hard crash (SIGKILL/power loss) during provisioning:
+ * rollback only runs on caught errors, so tenants stuck in `provisioning` older than
+ * the cutoff are dropped (tenant DB + Master record). Returns the number cleaned.
+ * ONLY databases matching the safe `tenantos_<slug>` pattern are ever dropped.
+ */
+export async function cleanupStaleProvisioning(
+  maxAgeMs: number = STALE_PROVISIONING_MS,
+): Promise<number> {
+  const { Tenant } = getMasterModels();
+  const cutoff = new Date(Date.now() - maxAgeMs);
+  // Global `sanitizeFilter` breaks `$lt` date ranges on Mongoose queries, so filter the
+  // (normally tiny) set of stuck tenants in JS instead.
+  const provisioning = await Tenant.find({ status: 'provisioning' }).exec();
+  const stale = provisioning.filter(
+    (t) => t.createdAt instanceof Date && t.createdAt.getTime() < cutoff.getTime(),
+  );
+
+  let cleaned = 0;
+  for (const tenant of stale) {
+    const dbName: string = tenant.dbName;
+    if (!TENANT_DB_NAME_REGEX.test(dbName)) {
+      logger.error({ slug: tenant.slug, dbName }, 'Refusing to clean tenant with unsafe dbName');
+      continue;
+    }
+
+    let conn: Connection | null = null;
+    try {
+      conn = await mongoose
+        .createConnection(getMasterUri(), {
+          dbName,
+          maxPoolSize: 2,
+          serverSelectionTimeoutMS: 5000,
+        })
+        .asPromise();
+      await conn.dropDatabase();
+      await Tenant.deleteOne({ _id: tenant._id as Types.ObjectId });
+      invalidateTenantCache(tenant.slug);
+      cleaned += 1;
+      logger.warn({ slug: tenant.slug, dbName }, 'Cleaned up stale provisioning tenant');
+    } catch (err) {
+      logger.error({ err, slug: tenant.slug, dbName }, 'Failed to clean up stale provisioning tenant');
+    } finally {
+      if (conn) await conn.close().catch(() => undefined);
+    }
+  }
+  return cleaned;
 }

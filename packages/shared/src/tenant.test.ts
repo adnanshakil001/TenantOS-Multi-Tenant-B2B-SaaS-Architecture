@@ -13,6 +13,8 @@ describe('tenant slug & dbName helpers', () => {
     expect(validateTenantSlug('-abc')).toEqual({ valid: false, reason: 'invalid' });
     expect(validateTenantSlug('admin')).toEqual({ valid: false, reason: 'reserved' });
     expect(validateTenantSlug('api')).toEqual({ valid: false, reason: 'reserved' });
+    // Must never derive `tenantos_master`, which is the control-plane database name.
+    expect(validateTenantSlug('master')).toEqual({ valid: false, reason: 'reserved' });
   });
 
   it('derives isolated dbName safely', () => {

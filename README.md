@@ -2,7 +2,7 @@
 
 **TenantOS** gives every company (tenant) a physically isolated MongoDB database, a white-labeled workspace, and dynamic role-based permissions behind wildcard subdomains (`northwind.lvh.me`, `kestrel.lvh.me`) — served from a single deployment.
 
-> Based on **Project 2** of *Advanced MERN Stack Engineering (Vol. IV)* (`PROJECT.pdf`).
+> Derived from **Project 2** of *Advanced MERN Stack Engineering (Vol. IV)*.
 
 ---
 
@@ -94,7 +94,7 @@ flowchart TD
 ├── apps/api/              # Express 5 + TypeScript + Mongoose 8 + Pino (redacted) + Zod
 │   └── src/
 │       ├── config/        # Zod-validated env loader (resolves repo-root .env)
-│       ├── db/            # Master DB connection + isolated tenantModels factory
+│       ├── db/            # Master DB, bounded LRU tenantPool, isolated tenantModels factory
 │       ├── lib/           # host parser, bcryptjs hashing, AppError, pino logger
 │       ├── middleware/    # requestId, tenantContext, validateBody, errorHandler
 │       ├── modules/       # health, public, tenants (provisioning + rollback)
@@ -120,7 +120,8 @@ flowchart TD
 | **P1a** | Master DB (`tenants`, `users`), `Host`-only `tenantContext`, 60s cache, `/ready` | ✅ Done |
 | **P1b** | Atomic tenant provisioning (`POST /public/tenants`) + rollback + `seed.ts` | ✅ Done |
 | **P1c** | Root portal, Create Workspace wizard, `BrandingProvider`, Light/Dark mode, WCAG contrast | ✅ Done |
-| **P2a–P2c** | Bounded LRU `tenantPool`, JWT auth, host-scoped refresh cookies, `AppShell` | ⏳ Next |
+| **P2a** | Bounded LRU `tenantPool` (`withTenantDb` lease, idle eviction, `drainAll`) + `/ready` pool stats | ✅ Done |
+| **P2b–P2c** | JWT auth, host-scoped refresh cookies, `AppShell` | ⏳ Next |
 | **P3a–P3c** | Projects & Tasks CRUD, `authorize` guard, Mid-Project Security Audit (`audit:isolation`) | ⏳ Planned |
 | **P4a–P4c** | Dynamic RBAC matrix UI, invites, feature flags, tenant audit log | ⏳ Planned |
 | **P5a–P5b** | Self-serve Branding Studio with live preview & contrast badges | ⏳ Planned |
@@ -144,6 +145,8 @@ MASTER_DB_NAME=tenantos_master
 BASE_DOMAIN=lvh.me
 JWT_ACCESS_SECRET=<64-byte random hex>
 PORT=4000
+MAX_TENANT_CONNECTIONS=20
+TENANT_IDLE_TTL_MS=600000
 VITE_BASE_DOMAIN=lvh.me
 VITE_API_BASE=/api/v1
 ```
@@ -171,7 +174,7 @@ Open in your browser (**no `/etc/hosts` editing needed** — `*.lvh.me` resolves
 | Method & Path | Host Scope | Purpose |
 |---|---|---|
 | `GET /health` | Any | Liveness check (`{ data: { ok: true, uptime } }`) |
-| `GET /ready` | Any | Master DB readiness ping |
+| `GET /ready` | Any | Master DB readiness ping + aggregate tenant pool stats |
 | `GET /public/tenant-config` | Tenant subdomain | Public branding JSON (`slug`, `name`, `branding` only — never `dbName`) |
 | `GET /public/tenants/check-slug?slug=` | Root (`lvh.me`) | Live slug availability (`available` / `invalid` / `reserved` / `taken`) |
 | `POST /public/tenants` | Root (`lvh.me`) | Provisions tenant DB, 3 system roles, owner user/member (10/hr/IP limit, rollback on failure) |
@@ -215,6 +218,6 @@ npm run seed -w apps/api    # Idempotently seed northwind & kestrel
 
 ## Documentation
 - [spec.md](spec.md) — Locked decisions, MVP pillars, acceptance scope
-- [AGENTS.md](AGENTS.md) — Engineering & security invariants
-- [DESIGN.md](DESIGN.md) — Design modes, Light/Dark tokens, WCAG 2.2 AA rules
 - [plan.md](plan.md) — Sub-phase checklist (`P0`–`P7c`)
+
+> Local-only (gitignored) working files: `AGENTS.md`, `DESIGN.md`, `design-references.md`, `tenantos-plan.md`, `progress.md`.
