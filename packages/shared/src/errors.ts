@@ -31,6 +31,8 @@ export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 export interface ApiErrorDetail {
   field?: string;
   message: string;
+  /** Set on FORBIDDEN responses to expose the missing `<resource>:<action>` permission. */
+  required?: string;
 }
 
 export interface ApiErrorEnvelope {
