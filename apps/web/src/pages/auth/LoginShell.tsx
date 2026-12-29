@@ -2,8 +2,35 @@ import { useState, type FormEvent } from 'react';
 import styled from 'styled-components';
 import { Monogram } from '../../components/ui/Monogram';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import { useAuth } from '../../context/AuthProvider';
 import { useBranding } from '../../context/BrandingProvider';
+import { ApiError } from '../../lib/apiClient';
 import { getBaseDomain } from '../../lib/host';
+
+function loginErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return 'Could not sign in. Try again.';
+  }
+
+  switch (error.code) {
+    case 'INVALID_CREDENTIALS':
+      return 'Email or password is incorrect.';
+    case 'RATE_LIMITED':
+      return 'Too many sign-in attempts. Wait a minute and try again.';
+    case 'TENANT_SUSPENDED':
+      return 'This workspace is currently suspended.';
+    case 'TENANT_MISMATCH':
+      return 'That session belongs to a different workspace. Sign in again here.';
+    case 'VALIDATION_ERROR':
+      return error.details?.[0]?.message ?? 'Check your email and password.';
+    case 'NETWORK_ERROR':
+      return 'Could not reach the TenantOS API. Check your connection and try again.';
+    default:
+      return error.status >= 500
+        ? 'Sign-in is temporarily unavailable. Try again in a moment.'
+        : error.message;
+  }
+}
 
 const Page = styled.div`
   min-height: 100vh;
@@ -90,6 +117,11 @@ const Input = styled.input`
   color: var(--text);
   font-family: inherit;
   font-size: 14px;
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
 `;
 
 const SubmitBtn = styled.button`
@@ -103,25 +135,31 @@ const SubmitBtn = styled.button`
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 140ms ease-out;
+  transition: background-color 140ms ease-out, transform 140ms ease-out, opacity 140ms ease-out;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--brand-primary-hover);
   }
 
-  &:active {
+  &:active:not(:disabled) {
     background: var(--brand-primary-active);
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
   }
 `;
 
-const Notice = styled.div`
+const ErrorBanner = styled.div`
   margin-top: 14px;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface-muted);
-  color: var(--text-muted);
-  font-size: 12px;
+  border: 1px solid var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
   line-height: 1.45;
 `;
 
@@ -135,16 +173,27 @@ const SlugFooter = styled.div`
 
 export function LoginShell() {
   const { tenant } = useBranding();
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [notice, setNotice] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const portSuffix = window.location.port ? `:${window.location.port}` : '';
   const rootUrl = `${window.location.protocol}//${getBaseDomain()}${portSuffix}`;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setNotice(true);
+    if (submitting) return;
+
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      await login({ email: email.trim().toLowerCase(), password });
+    } catch (error) {
+      setErrorMsg(loginErrorMessage(error));
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -171,9 +220,15 @@ export function LoginShell() {
                 id="login-email"
                 type="email"
                 autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={120}
                 placeholder="you@company.test"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={submitting}
+                aria-invalid={Boolean(errorMsg)}
+                aria-describedby={errorMsg ? 'login-error' : undefined}
                 required
               />
             </Field>
@@ -184,21 +239,26 @@ export function LoginShell() {
                 id="login-password"
                 type="password"
                 autoComplete="current-password"
+                maxLength={72}
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                disabled={submitting}
+                aria-invalid={Boolean(errorMsg)}
+                aria-describedby={errorMsg ? 'login-error' : undefined}
                 required
               />
             </Field>
 
-            <SubmitBtn type="submit">Sign in</SubmitBtn>
+            <SubmitBtn type="submit" disabled={submitting}>
+              {submitting ? 'Signing in…' : 'Sign in'}
+            </SubmitBtn>
           </Form>
 
-          {notice ? (
-            <Notice role="status">
-              Branding and tenant resolution are live for <strong>{tenant.slug}</strong>. Session
-              authentication connects in <strong>P2b/P2c</strong>.
-            </Notice>
+          {errorMsg ? (
+            <ErrorBanner id="login-error" role="alert">
+              {errorMsg}
+            </ErrorBanner>
           ) : null}
 
           <SlugFooter>

@@ -1,7 +1,9 @@
 import styled from 'styled-components';
+import { RequireAuth } from './components/guards/RequireAuth';
+import { AppShell } from './components/layout/AppShell';
+import { AuthProvider } from './context/AuthProvider';
 import { BrandingProvider } from './context/BrandingProvider';
 import { getBaseDomain, resolveHostMode } from './lib/host';
-import { LoginShell } from './pages/auth/LoginShell';
 import { RootPortal } from './pages/root/RootPortal';
 
 const Center = styled.main`
@@ -59,7 +61,11 @@ export function App() {
   if (resolved.mode === 'tenant') {
     return (
       <BrandingProvider slug={resolved.slug}>
-        <LoginShell />
+        <AuthProvider>
+          <RequireAuth>
+            <AppShell />
+          </RequireAuth>
+        </AuthProvider>
       </BrandingProvider>
     );
   }
