@@ -1,6 +1,6 @@
 const HEX_REGEX = /^#[0-9a-fA-F]{6}$/;
 
-export function normalizeHex(input: string, fallback = '#2D4ED8'): string {
+export function normalizeHex(input: string, fallback = '#6F5849'): string {
   const trimmed = input.trim();
   return HEX_REGEX.test(trimmed) ? trimmed.toUpperCase() : fallback;
 }
@@ -53,10 +53,9 @@ export function getContrastLevel(ratio: number): ContrastLevel {
 }
 
 export const BRAND_COLOR_PRESETS = [
-  { name: 'Indigo', hex: '#4338CA' },
-  { name: 'Emerald', hex: '#047857' },
-  { name: 'Cobalt', hex: '#2D4ED8' },
-  { name: 'Teal', hex: '#0F766E' },
-  { name: 'Crimson', hex: '#BE123C' },
-  { name: 'Amber', hex: '#D97706' },
+  { name: 'Walnut brown', hex: '#6F5849' },
+  { name: 'Espresso', hex: '#2B2119' },
+  { name: 'Warm tan', hex: '#A78B71' },
+  { name: 'Sand', hex: '#E5BF89' },
+  { name: 'Cream', hex: '#F6EBCE' },
 ] as const;

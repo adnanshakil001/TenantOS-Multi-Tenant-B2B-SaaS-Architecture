@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, darkenHex, getContrastLevel, pickOnColor } from './color';
+import {
+  BRAND_COLOR_PRESETS,
+  contrastRatio,
+  darkenHex,
+  getContrastLevel,
+  pickOnColor,
+} from './color';
 
 describe('color contrast utilities', () => {
   it('picks dark ink for bright yellow #FFD400 and passes AA', () => {
@@ -18,5 +24,12 @@ describe('color contrast utilities', () => {
 
   it('darkens hex colors cleanly for hover states', () => {
     expect(darkenHex('#4338CA', 0.08)).not.toBe('#4338CA');
+  });
+
+  it('keeps every palette brand preset at AA contrast with its picked text color', () => {
+    for (const preset of BRAND_COLOR_PRESETS) {
+      const fg = pickOnColor(preset.hex);
+      expect(contrastRatio(preset.hex, fg)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

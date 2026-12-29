@@ -22,8 +22,8 @@ function buildSvgFavicon(name: string, colorHex: string): string {
 export function applyBrandCssVars(name: string, branding: TenantBranding): void {
   const root = document.documentElement.style;
   const primary = normalizeHex(branding.primaryColor);
-  const accent = normalizeHex(branding.accentColor, '#0E8F7E');
-  const secondary = normalizeHex(branding.secondaryColor, '#1B2430');
+  const accent = normalizeHex(branding.accentColor, '#A78B71');
+  const secondary = normalizeHex(branding.secondaryColor, '#2B2119');
   const radius = Math.max(0, Math.min(24, Math.round(branding.borderRadius)));
 
   root.setProperty('--brand-primary', primary);

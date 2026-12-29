@@ -1,11 +1,11 @@
 export const DEFAULT_BRAND_TOKENS = {
-  primary: '#2D4ED8',
-  primaryHover: '#2643BA',
-  primaryActive: '#213A9F',
+  primary: '#6F5849',
+  primaryHover: '#59463A',
+  primaryActive: '#46372D',
   onPrimary: '#FFFFFF',
-  accent: '#0E8F7E',
-  onAccent: '#FFFFFF',
-  secondary: '#1B2430',
+  accent: '#A78B71',
+  onAccent: '#0F172A',
+  secondary: '#2B2119',
   onSecondary: '#FFFFFF',
   radius: '10px',
 } as const;
