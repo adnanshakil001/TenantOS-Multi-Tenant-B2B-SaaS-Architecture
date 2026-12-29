@@ -2,14 +2,26 @@ import { z } from 'zod';
 
 export const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
+export const DEFAULT_BRANDING_COLORS = {
+  primaryColor: '#6F5849',
+  secondaryColor: '#2B2119',
+  accentColor: '#A78B71',
+} as const;
+
 export const tenantBrandingSchema = z
   .object({
-    primaryColor: z.string().regex(HEX_COLOR_REGEX, 'Must be a 6-digit hex color').default('#2D4ED8'),
+    primaryColor: z
+      .string()
+      .regex(HEX_COLOR_REGEX, 'Must be a 6-digit hex color')
+      .default(DEFAULT_BRANDING_COLORS.primaryColor),
     secondaryColor: z
       .string()
       .regex(HEX_COLOR_REGEX, 'Must be a 6-digit hex color')
-      .default('#1B2430'),
-    accentColor: z.string().regex(HEX_COLOR_REGEX, 'Must be a 6-digit hex color').default('#0E8F7E'),
+      .default(DEFAULT_BRANDING_COLORS.secondaryColor),
+    accentColor: z
+      .string()
+      .regex(HEX_COLOR_REGEX, 'Must be a 6-digit hex color')
+      .default(DEFAULT_BRANDING_COLORS.accentColor),
     logoUrl: z
       .string()
       .trim()

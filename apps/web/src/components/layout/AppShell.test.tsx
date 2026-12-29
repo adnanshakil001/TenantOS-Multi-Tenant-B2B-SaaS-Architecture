@@ -12,9 +12,9 @@ const TENANT: PublicTenantConfig = {
   slug: 'northwind',
   name: 'Northwind Labs',
   branding: {
-    primaryColor: '#2D4ED8',
-    secondaryColor: '#1B2430',
-    accentColor: '#0E8F7E',
+    primaryColor: '#6F5849',
+    secondaryColor: '#2B2119',
+    accentColor: '#A78B71',
     logoUrl: '',
     tagline: 'Build together',
     borderRadius: 10,

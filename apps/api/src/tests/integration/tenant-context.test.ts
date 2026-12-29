@@ -94,9 +94,9 @@ describe('tenantContext & public routes', () => {
         billingEmail: 'owner@northwind.test',
         status: 'active',
         branding: {
-          primaryColor: '#4338CA',
-          secondaryColor: '#1E1B4B',
-          accentColor: '#0EA5E9',
+          primaryColor: '#6F5849',
+          secondaryColor: '#2B2119',
+          accentColor: '#A78B71',
           logoUrl: '',
           tagline: 'Ship faster',
           borderRadius: 10,
@@ -119,7 +119,7 @@ describe('tenantContext & public routes', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.slug).toBe('northwind');
     expect(res.body.data.name).toBe('Northwind Co');
-    expect(res.body.data.branding.primaryColor).toBe('#4338CA');
+    expect(res.body.data.branding.primaryColor).toBe('#6F5849');
     expect(res.body.data.dbName).toBeUndefined();
     expect(res.body.data.billingEmail).toBeUndefined();
     expect(res.headers['cache-control']).toBe('no-store');

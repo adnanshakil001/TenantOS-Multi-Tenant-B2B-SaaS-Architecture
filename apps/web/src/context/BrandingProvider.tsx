@@ -57,62 +57,76 @@ const FullCenter = styled.main`
   display: grid;
   place-items: center;
   padding: 24px;
+  background: var(--bg);
 `;
 
 const SkeletonCard = styled.div`
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 32px;
+  border-radius: 24px;
+  padding: 36px;
   display: grid;
   gap: 14px;
+  box-shadow: var(--shadow-md);
 `;
 
 const SkeletonBar = styled.div<{ $w: string; $h?: string }>`
   width: ${(p) => p.$w};
   height: ${(p) => p.$h ?? '14px'};
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--surface-muted);
   animation: ${pulse} 1.4s ease-in-out infinite;
 `;
 
 const ErrorCard = styled.section`
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 32px;
+  border-radius: 24px;
+  padding: 36px;
+  box-shadow: var(--shadow-md);
 `;
 
 const ErrorTitle = styled.h1`
-  margin: 0 0 8px;
-  font-size: 20px;
-  font-weight: 600;
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.4vw, 36px);
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  color: var(--text);
 `;
 
 const ErrorText = styled.p`
-  margin: 0 0 20px;
+  margin: 0 0 22px;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--text-muted);
 `;
 
 const BackLink = styled.a`
   display: inline-flex;
   align-items: center;
-  padding: 9px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text);
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
+  transition: background-color 140ms ease-out, transform 140ms ease-out;
+
   &:hover {
-    background: var(--surface-muted);
+    background: var(--brand-primary-hover);
+  }
+
+  &:active {
+    background: var(--brand-primary-active);
+    transform: scale(0.97);
   }
 `;
 

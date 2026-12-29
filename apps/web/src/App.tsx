@@ -1,6 +1,7 @@
 import styled from 'styled-components';
 import { RequireAuth } from './components/guards/RequireAuth';
 import { AppShell } from './components/layout/AppShell';
+import { RouteMark } from './components/ui/RouteMark';
 import { AuthProvider } from './context/AuthProvider';
 import { BrandingProvider } from './context/BrandingProvider';
 import { getBaseDomain, resolveHostMode } from './lib/host';
@@ -11,42 +12,61 @@ const Center = styled.main`
   display: grid;
   place-items: center;
   padding: 24px;
+  background: var(--bg);
 `;
 
 const Card = styled.section`
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 22px;
   padding: 32px;
+  box-shadow: var(--shadow-md);
+`;
+
+const Badge = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 18px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
 `;
 
 const Title = styled.h1`
-  margin: 0 0 8px;
-  font-size: 20px;
-  font-weight: 600;
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.4vw, 36px);
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  color: var(--text);
 `;
 
 const Text = styled.p`
-  margin: 0 0 18px;
+  margin: 0 0 22px;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--text-muted);
 `;
 
 const Link = styled.a`
   display: inline-flex;
   align-items: center;
-  padding: 8px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--border-strong);
-  color: var(--text);
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
   font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
+  transition: background-color 140ms ease-out;
 
   &:hover {
-    background: var(--surface-muted);
+    background: var(--brand-primary-hover);
   }
 `;
 
@@ -77,6 +97,10 @@ export function App() {
   return (
     <Center>
       <Card>
+        <Badge>
+          <RouteMark size={15} />
+          <span>TenantOS</span>
+        </Badge>
         <Title>Invalid workspace address</Title>
         <Text>
           Open TenantOS on <code>{getBaseDomain()}</code> or a single-level workspace subdomain.

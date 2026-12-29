@@ -4,9 +4,9 @@ import styled from 'styled-components';
 const Tile = styled.div<{ $size: number }>`
   width: ${(p) => p.$size}px;
   height: ${(p) => p.$size}px;
-  border-radius: var(--brand-radius);
-  background: var(--brand-secondary);
-  color: var(--brand-on-secondary);
+  border-radius: min(var(--brand-radius), 14px);
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -15,7 +15,6 @@ const Tile = styled.div<{ $size: number }>`
   letter-spacing: -0.02em;
   overflow: hidden;
   flex-shrink: 0;
-  border: 1px solid var(--border);
 `;
 
 const LogoImg = styled.img`

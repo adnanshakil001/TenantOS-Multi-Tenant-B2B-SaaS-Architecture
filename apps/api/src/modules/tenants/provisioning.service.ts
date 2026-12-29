@@ -1,4 +1,5 @@
 import {
+  DEFAULT_BRANDING_COLORS,
   ERROR_CODES,
   SYSTEM_ROLES,
   TENANT_DB_NAME_REGEX,
@@ -80,9 +81,9 @@ export async function provisionTenant(
       billingEmail: input.ownerEmail,
       status: 'provisioning',
       branding: {
-        primaryColor: input.primaryColor ?? '#2D4ED8',
-        secondaryColor: input.secondaryColor ?? '#1B2430',
-        accentColor: input.accentColor ?? '#0E8F7E',
+        primaryColor: input.primaryColor ?? DEFAULT_BRANDING_COLORS.primaryColor,
+        secondaryColor: input.secondaryColor ?? DEFAULT_BRANDING_COLORS.secondaryColor,
+        accentColor: input.accentColor ?? DEFAULT_BRANDING_COLORS.accentColor,
         logoUrl: '',
         tagline: input.tagline ?? '',
         borderRadius: 10,

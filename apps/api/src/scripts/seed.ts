@@ -25,9 +25,9 @@ const SEED_TENANTS: SeedTenantConfig[] = [
     slug: 'northwind',
     name: 'Northwind Logistics',
     billingEmail: 'admin@northwind.test',
-    primaryColor: '#4338CA',
-    secondaryColor: '#1E1B4B',
-    accentColor: '#0EA5E9',
+    primaryColor: '#6F5849',
+    secondaryColor: '#2B2119',
+    accentColor: '#A78B71',
     tagline: 'Coordinating freight operations across North America',
     members: [
       { email: 'admin@northwind.test', name: 'Avery Chen', roleKey: 'admin' },
@@ -60,9 +60,9 @@ const SEED_TENANTS: SeedTenantConfig[] = [
     slug: 'kestrel',
     name: 'Kestrel BioLabs',
     billingEmail: 'admin@kestrel.test',
-    primaryColor: '#047857',
-    secondaryColor: '#064E3B',
-    accentColor: '#D97706',
+    primaryColor: '#A78B71',
+    secondaryColor: '#2B2119',
+    accentColor: '#E5BF89',
     tagline: 'Precision genomics workflows for clinical teams',
     members: [
       { email: 'admin@kestrel.test', name: 'Morgan Ellis', roleKey: 'admin' },
@@ -114,6 +114,13 @@ async function seedTenant(cfg: SeedTenantConfig, uri: string, passwordHash: stri
         borderRadius: 10,
       },
     });
+  } else {
+    // Keep demo tenants on the current palette even when re-seeding an existing database.
+    tenant.branding.primaryColor = cfg.primaryColor;
+    tenant.branding.secondaryColor = cfg.secondaryColor;
+    tenant.branding.accentColor = cfg.accentColor;
+    tenant.branding.tagline = cfg.tagline;
+    await tenant.save();
   }
 
   const conn = await mongoose

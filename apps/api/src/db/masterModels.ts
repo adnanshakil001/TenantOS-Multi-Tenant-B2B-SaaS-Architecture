@@ -1,4 +1,4 @@
-import type { TenantBranding } from '@tenantos/shared';
+import { DEFAULT_BRANDING_COLORS, type TenantBranding } from '@tenantos/shared';
 import { Schema, type Connection, type Model, type Types } from 'mongoose';
 
 export type TenantStatus = 'provisioning' | 'active' | 'suspended';
@@ -73,9 +73,13 @@ export interface PlatformAuditLogDoc {
 
 const brandingSubSchema = new Schema<TenantBranding>(
   {
-    primaryColor: { type: String, required: true, default: '#2D4ED8' },
-    secondaryColor: { type: String, required: true, default: '#1B2430' },
-    accentColor: { type: String, required: true, default: '#0E8F7E' },
+    primaryColor: { type: String, required: true, default: DEFAULT_BRANDING_COLORS.primaryColor },
+    secondaryColor: {
+      type: String,
+      required: true,
+      default: DEFAULT_BRANDING_COLORS.secondaryColor,
+    },
+    accentColor: { type: String, required: true, default: DEFAULT_BRANDING_COLORS.accentColor },
     logoUrl: { type: String, default: '' },
     tagline: { type: String, default: '' },
     borderRadius: { type: Number, required: true, default: 10 },

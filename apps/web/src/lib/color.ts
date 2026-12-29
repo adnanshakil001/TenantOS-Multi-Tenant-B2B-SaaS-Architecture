@@ -31,10 +31,10 @@ export function contrastRatio(hexA: string, hexB: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-export function pickOnColor(backgroundHex: string): '#FFFFFF' | '#0F172A' {
+export function pickOnColor(backgroundHex: string): '#FFFFFF' | '#2B2119' {
   const whiteRatio = contrastRatio(backgroundHex, '#FFFFFF');
-  const inkRatio = contrastRatio(backgroundHex, '#0F172A');
-  return whiteRatio >= inkRatio ? '#FFFFFF' : '#0F172A';
+  const inkRatio = contrastRatio(backgroundHex, '#2B2119');
+  return whiteRatio >= inkRatio ? '#FFFFFF' : '#2B2119';
 }
 
 export function darkenHex(hex: string, amount: number): string {

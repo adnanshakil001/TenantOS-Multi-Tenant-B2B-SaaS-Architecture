@@ -20,12 +20,12 @@ const GatePage = styled.main`
 
 const GateCard = styled.section`
   width: 100%;
-  max-width: 420px;
-  padding: 28px;
+  max-width: 440px;
+  padding: 32px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
 `;
 
 const SkeletonStack = styled.div`
@@ -36,20 +36,23 @@ const SkeletonStack = styled.div`
 const SkeletonBar = styled.div<{ $w: string; $h?: string }>`
   width: ${(p) => p.$w};
   height: ${(p) => p.$h ?? '14px'};
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--surface-muted);
   animation: ${pulse} 1.4s ease-in-out infinite;
 `;
 
 const ErrorTitle = styled.h1`
-  margin: 0 0 8px;
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  color: var(--text);
 `;
 
 const ErrorText = styled.p`
-  margin: 0 0 20px;
+  margin: 0 0 22px;
   font-size: 14px;
   line-height: 1.55;
   color: var(--text-muted);
@@ -66,10 +69,10 @@ const RetryButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 38px;
-  padding: 0 14px;
+  height: 40px;
+  padding: 0 16px;
   border: none;
-  border-radius: var(--brand-radius);
+  border-radius: 999px;
   background: var(--brand-primary);
   color: var(--brand-on-primary);
   font-family: inherit;

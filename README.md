@@ -197,8 +197,8 @@ npm run dev                 # starts API (:4000) and Web (:5173)
 
 Open in your browser (**no `/etc/hosts` editing needed** — `*.lvh.me` resolves to `127.0.0.1` via public DNS):
 - **Root portal (create new workspace):** `http://lvh.me:5173`
-- **Northwind Logistics (indigo):** `http://northwind.lvh.me:5173`
-- **Kestrel BioLabs (emerald):** `http://kestrel.lvh.me:5173`
+- **Northwind Logistics (walnut brown):** `http://northwind.lvh.me:5173`
+- **Kestrel BioLabs (warm tan):** `http://kestrel.lvh.me:5173`
 - **API health / readiness:** `http://lvh.me:5173/api/v1/health` · `http://lvh.me:5173/api/v1/ready`
 
 ---

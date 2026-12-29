@@ -4,7 +4,7 @@ export const DEFAULT_BRAND_TOKENS = {
   primaryActive: '#46372D',
   onPrimary: '#FFFFFF',
   accent: '#A78B71',
-  onAccent: '#0F172A',
+  onAccent: '#2B2119',
   secondary: '#2B2119',
   onSecondary: '#FFFFFF',
   radius: '10px',

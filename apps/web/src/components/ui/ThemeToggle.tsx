@@ -6,11 +6,13 @@ const Button = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text-muted);
+  font-family: inherit;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -19,7 +21,12 @@ const Button = styled.button`
   &:hover {
     background: var(--surface-muted);
     color: var(--text);
-    border-color: var(--border-strong);
+    border-color: var(--text-subtle);
+  }
+
+  @media (max-width: 640px) {
+    height: 34px;
+    padding: 0 10px;
   }
 `;
 

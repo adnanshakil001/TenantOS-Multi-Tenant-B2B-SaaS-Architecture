@@ -10,20 +10,20 @@ import {
 describe('color contrast utilities', () => {
   it('picks dark ink for bright yellow #FFD400 and passes AA', () => {
     const fg = pickOnColor('#FFD400');
-    expect(fg).toBe('#0F172A');
+    expect(fg).toBe('#2B2119');
     expect(getContrastLevel(contrastRatio('#FFD400', fg))).toMatch(/^(AA|AAA)$/);
   });
 
-  it('picks white text for seeded northwind and kestrel brand colors at AA+', () => {
-    expect(pickOnColor('#4338CA')).toBe('#FFFFFF');
-    expect(contrastRatio('#4338CA', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+  it('picks accessible foregrounds for the seeded palette brand colors', () => {
+    expect(pickOnColor('#6F5849')).toBe('#FFFFFF');
+    expect(contrastRatio('#6F5849', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
 
-    expect(pickOnColor('#047857')).toBe('#FFFFFF');
-    expect(contrastRatio('#047857', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(pickOnColor('#A78B71')).toBe('#2B2119');
+    expect(contrastRatio('#A78B71', '#2B2119')).toBeGreaterThanOrEqual(4.5);
   });
 
   it('darkens hex colors cleanly for hover states', () => {
-    expect(darkenHex('#4338CA', 0.08)).not.toBe('#4338CA');
+    expect(darkenHex('#6F5849', 0.08)).not.toBe('#6F5849');
   });
 
   it('keeps every palette brand preset at AA contrast with its picked text color', () => {

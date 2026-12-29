@@ -50,7 +50,7 @@ describe('tenant provisioning', () => {
         ownerName: 'Tony Stark',
         ownerEmail: 'tony@stark.test',
         ownerPassword: 'Password!123',
-        primaryColor: '#4338CA',
+        primaryColor: '#6F5849',
       });
 
     expect(res.status).toBe(201);
@@ -64,6 +64,11 @@ describe('tenant provisioning', () => {
     const masterTenant = await Tenant.findOne({ slug: 'stark' }).lean();
     expect(masterTenant?.status).toBe('active');
     expect(masterTenant?.dbName).toBe('tenantos_stark');
+    expect(masterTenant?.branding).toMatchObject({
+      primaryColor: '#6F5849',
+      secondaryColor: '#2B2119',
+      accentColor: '#A78B71',
+    });
 
     const user = await User.findOne({ email: 'tony@stark.test' }).lean();
     expect(user).toBeTruthy();
