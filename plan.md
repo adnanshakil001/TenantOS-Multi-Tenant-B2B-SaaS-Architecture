@@ -10,10 +10,10 @@ Single source of truth for execution order. Detailed acceptance criteria, threat
 - [x] **P1c:** Root portal, `BrandingProvider` (+ Light/Dark toggle) & Login shell
 - [x] **P2a:** Bounded LRU `tenantPool` & `createTenantModels`
 - [x] **P2b:** Global identity auth, host-only cookies & refresh rotation
-- [ ] **P2c:** Web `apiClient`, `AuthProvider` & protected `AppShell`
-- [ ] **P3a:** `authorize` guard + Projects & Tasks API
-- [ ] **P3b:** Projects, Tasks Board/List UI & permission guards
-- [ ] **P3c:** Mid-Project Security Audit (`audit:isolation` P1–P5) & theme check
+- [x] **P2c:** Web `apiClient`, `AuthProvider` & protected `AppShell`
+- [x] **P3a:** `authorize` guard + Projects & Tasks API
+- [x] **P3b:** Projects, Tasks Board/List UI & permission guards
+- [x] **P3c:** Mid-Project Security Audit (`audit:isolation` P1–P5) & theme check
 - [ ] **P4a:** Roles CRUD, members API & last-admin guard
 - [ ] **P4b:** Invites, feature flags & tenant audit log API
 - [ ] **P4c:** Team, Roles Matrix, Flags, Invite Accept & Audit UI
