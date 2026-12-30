@@ -1,4 +1,4 @@
-import type { ApiErrorDetail, ErrorCode } from '@tenantos/shared';
+import type { ApiErrorDetail, ApiListEnvelope, ErrorCode } from '@tenantos/shared';
 import { getApiBase } from './host';
 
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
@@ -165,10 +165,7 @@ export function refreshAccessToken(): Promise<string | null> {
   return refreshPromise;
 }
 
-export async function apiRequest<T>(
-  path: string,
-  options: ApiRequestOptions = {},
-): Promise<T> {
+async function requestRaw<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const tokenUsed = getAccessToken();
   let response = await send(path, options, tokenUsed);
 
@@ -198,7 +195,14 @@ export async function apiRequest<T>(
     throw await readError(response);
   }
 
-  const body = await readJson(response);
+  return (await readJson(response)) as T;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const body = await requestRaw<unknown>(path, options);
   if (body && typeof body === 'object' && 'data' in body) {
     return (body as { data: T }).data;
   }
@@ -212,10 +216,40 @@ export function apiGet<T>(
   return apiRequest<T>(path, { ...options, method: 'GET' });
 }
 
+/** Fetches a paginated list endpoint and preserves its `{ data, meta }` envelope. */
+export async function apiListGet<T>(
+  path: string,
+  options: Omit<ApiRequestOptions, 'method' | 'body'> = {},
+): Promise<ApiListEnvelope<T>> {
+  const body = await requestRaw<Partial<ApiListEnvelope<T>>>(path, {
+    ...options,
+    method: 'GET',
+  });
+  if (!body || !Array.isArray(body.data) || !body.meta) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'The API returned an invalid list response.');
+  }
+  return body as ApiListEnvelope<T>;
+}
+
 export function apiPost<T>(
   path: string,
   body?: unknown,
   options: Omit<ApiRequestOptions, 'method' | 'body'> = {},
 ): Promise<T> {
   return apiRequest<T>(path, { ...options, method: 'POST', body });
+}
+
+export function apiPatch<T>(
+  path: string,
+  body?: unknown,
+  options: Omit<ApiRequestOptions, 'method' | 'body'> = {},
+): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: 'PATCH', body });
+}
+
+export function apiDelete(
+  path: string,
+  options: Omit<ApiRequestOptions, 'method' | 'body'> = {},
+): Promise<void> {
+  return apiRequest<void>(path, { ...options, method: 'DELETE' });
 }

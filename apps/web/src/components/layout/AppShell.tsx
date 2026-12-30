@@ -1,9 +1,22 @@
-import { LayoutDashboard, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { FolderKanban, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import {
+  BrowserRouter,
+  NavLink as RouterNavLink,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
 import styled from 'styled-components';
 import { useAuth } from '../../context/AuthProvider';
 import { useBranding } from '../../context/BrandingProvider';
 import { getBaseDomain } from '../../lib/host';
+import { AccessDeniedPage } from '../../pages/app/AccessDeniedPage';
+import { NotFoundPage } from '../../pages/app/NotFoundPage';
+import { OverviewPage } from '../../pages/app/OverviewPage';
+import { ProjectDetailPage } from '../../pages/app/ProjectDetailPage';
+import { ProjectsPage } from '../../pages/app/ProjectsPage';
+import { RequirePermission } from '../guards/RequirePermission';
 import { Monogram } from '../ui/Monogram';
 import { RouteMark } from '../ui/RouteMark';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -134,7 +147,7 @@ const NavLabel = styled.div`
   opacity: 0.62;
 `;
 
-const NavLink = styled.a`
+const NavItem = styled(RouterNavLink)`
   display: flex;
   align-items: center;
   gap: 10px;
@@ -426,285 +439,6 @@ const Content = styled.main`
   }
 `;
 
-const PageHeading = styled.div`
-  margin-bottom: 28px;
-`;
-
-const Title = styled.h1`
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(38px, 4.8vw, 58px);
-  line-height: 1.02;
-  font-weight: 500;
-  letter-spacing: -0.028em;
-  color: var(--text);
-  text-wrap: balance;
-
-  em {
-    font-style: italic;
-    color: var(--lp-hero-accent);
-  }
-
-  @media (max-width: 640px) {
-    font-size: clamp(34px, 10vw, 44px);
-  }
-`;
-
-const Subtitle = styled.p`
-  margin: 12px 0 0;
-  max-width: 62ch;
-  font-size: 14.5px;
-  line-height: 1.6;
-  color: var(--text-muted);
-  text-wrap: pretty;
-`;
-
-const SummaryRow = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 18px;
-
-  @media (max-width: 820px) {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-`;
-
-type TileTone = 'brown' | 'sand' | 'paper';
-
-const Tile = styled.article<{ $tone: TileTone }>`
-  position: relative;
-  overflow: hidden;
-  min-height: 152px;
-  padding: 20px 22px;
-  border-radius: 18px;
-  border: 1px solid
-    ${(p) => (p.$tone === 'paper' ? 'var(--border)' : 'transparent')};
-  display: flex;
-  flex-direction: column;
-  background: ${(p) =>
-    p.$tone === 'brown'
-      ? 'var(--lp-poster-brown-bg)'
-      : p.$tone === 'sand'
-        ? 'var(--lp-poster-sand-bg)'
-        : 'var(--lp-poster-paper-bg)'};
-  color: ${(p) =>
-    p.$tone === 'brown'
-      ? 'var(--lp-poster-brown-ink)'
-      : p.$tone === 'sand'
-        ? 'var(--lp-poster-sand-ink)'
-        : 'var(--lp-poster-paper-ink)'};
-
-  @media (max-width: 820px) {
-    min-height: 126px;
-    padding: 18px 20px;
-  }
-`;
-
-const TileWatermark = styled.span`
-  position: absolute;
-  right: 6px;
-  bottom: -30px;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 128px;
-  font-weight: 600;
-  line-height: 1;
-  opacity: 0.1;
-  pointer-events: none;
-  user-select: none;
-`;
-
-const TileLabel = styled.span`
-  position: relative;
-  z-index: 1;
-  font-size: 12.5px;
-  font-weight: 600;
-`;
-
-const TileValue = styled.span`
-  position: relative;
-  z-index: 1;
-  margin-top: 8px;
-  font-family: var(--font-display);
-  font-size: 44px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.03em;
-`;
-
-const TileNote = styled.span<{ $tone: TileTone }>`
-  position: relative;
-  z-index: 1;
-  margin-top: auto;
-  padding-top: 10px;
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: ${(p) =>
-    p.$tone === 'brown'
-      ? 'var(--lp-block-muted)'
-      : p.$tone === 'sand'
-        ? 'var(--lp-cta-muted)'
-        : 'var(--text-muted)'};
-`;
-
-const SectionGrid = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
-  gap: 18px;
-  align-items: start;
-
-  @media (max-width: 860px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-`;
-
-const Panel = styled.section`
-  padding: 26px 26px 24px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-
-  @media (max-width: 640px) {
-    padding: 22px 20px 20px;
-  }
-`;
-
-const PanelHeading = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-`;
-
-const PanelTitle = styled.h2`
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 25px;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.018em;
-  color: var(--text);
-`;
-
-const PanelSub = styled.p`
-  margin: 6px 0 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-muted);
-`;
-
-const PanelIcon = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-muted);
-  color: var(--text-muted);
-`;
-
-const PermissionDetails = styled.details`
-  margin-top: 18px;
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
-
-  summary {
-    width: fit-content;
-    cursor: pointer;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--text-muted);
-    border-radius: 4px;
-  }
-
-  summary:hover {
-    color: var(--text);
-  }
-`;
-
-const PermissionList = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 11px;
-`;
-
-const PermissionCode = styled.code`
-  padding: 4px 7px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface-muted);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 1.4;
-`;
-
-const FlagList = styled.ul`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-`;
-
-const FlagRow = styled.li`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid var(--border);
-
-  &:first-child {
-    border-top: 0;
-    padding-top: 0;
-  }
-
-  &:last-child {
-    padding-bottom: 0;
-  }
-`;
-
-const FlagName = styled.div`
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text);
-`;
-
-const FlagDescription = styled.div`
-  margin-top: 3px;
-  font-size: 12px;
-  color: var(--text-muted);
-`;
-
-const FlagStatus = styled.span<{ $enabled: boolean }>`
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: ${(p) => (p.$enabled ? 'var(--success-bg)' : 'var(--surface-muted)')};
-  color: ${(p) => (p.$enabled ? 'var(--success)' : 'var(--text-muted)')};
-  font-size: 11px;
-  font-weight: 600;
-`;
-
-const FlagDot = styled.span<{ $enabled: boolean }>`
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: ${(p) => (p.$enabled ? 'var(--success)' : 'var(--text-subtle)')};
-`;
-
 function getInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return 'U';
@@ -712,14 +446,18 @@ function getInitials(name: string): string {
   return `${words[0]![0] ?? ''}${words[1]![0] ?? ''}`.toUpperCase();
 }
 
-function getFirstName(name: string): string {
-  const first = name.trim().split(/\s+/)[0];
-  return first || 'there';
+function getTopbarTitle(pathname: string): string {
+  if (pathname === '/') return 'Overview';
+  if (pathname === '/projects') return 'Projects';
+  if (pathname.startsWith('/projects/')) return 'Project';
+  if (pathname === '/access-denied') return 'Access denied';
+  return 'Workspace';
 }
 
-export function AppShell() {
-  const { session, logout } = useAuth();
+function AppShellLayout() {
+  const { session, logout, can } = useAuth();
   const { tenant: publicTenant } = useBranding();
+  const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -760,6 +498,11 @@ export function AppShell() {
     return () => document.removeEventListener('keydown', handleKey);
   }, [navOpen]);
 
+  useEffect(() => {
+    setNavOpen(false);
+    setMenuOpen(false);
+  }, [location.pathname]);
+
   if (!session) return null;
 
   const handleLogout = async () => {
@@ -769,25 +512,9 @@ export function AppShell() {
     await logout();
   };
 
-  const flags = [
-    { key: 'tasks', label: 'Tasks', description: 'Projects and task tracking', enabled: session.featureFlags.tasks },
-    {
-      key: 'auditLog',
-      label: 'Audit log',
-      description: 'Workspace activity history',
-      enabled: session.featureFlags.auditLog,
-    },
-    {
-      key: 'customBranding',
-      label: 'Custom branding',
-      description: 'Custom logos and brand colors',
-      enabled: session.featureFlags.customBranding,
-    },
-  ];
-
-  const enabledCount = flags.filter((flag) => flag.enabled).length;
   const tenantAddress = `${session.tenant.slug}.${getBaseDomain()}`;
-  const roleNames = session.roles.map((role) => role.name).join(', ');
+  const canReadProjects = can('project:read');
+  const topbarTitle = getTopbarTitle(location.pathname);
 
   return (
     <Shell>
@@ -815,10 +542,16 @@ export function AppShell() {
 
         <Nav aria-label="Primary">
           <NavLabel>Workspace</NavLabel>
-          <NavLink href="/" aria-current="page" onClick={() => setNavOpen(false)}>
+          <NavItem to="/" end onClick={() => setNavOpen(false)}>
             <LayoutDashboard size={16} aria-hidden="true" />
             Overview
-          </NavLink>
+          </NavItem>
+          {canReadProjects ? (
+            <NavItem to="/projects" onClick={() => setNavOpen(false)}>
+              <FolderKanban size={16} aria-hidden="true" />
+              Projects
+            </NavItem>
+          ) : null}
         </Nav>
 
         <SidebarFooter>
@@ -851,7 +584,7 @@ export function AppShell() {
           >
             {navOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </IconButton>
-          <TopbarTitle>Overview</TopbarTitle>
+          <TopbarTitle>{topbarTitle}</TopbarTitle>
           <Spacer />
           <TopbarActions>
             <ThemeToggle />
@@ -897,96 +630,37 @@ export function AppShell() {
         </Topbar>
 
         <Content>
-          <PageHeading>
-            <Title>
-              Welcome back, <em>{getFirstName(session.user.name)}</em>
-            </Title>
-            <Subtitle>
-              You&rsquo;re signed in to {session.tenant.name} as {roleNames || 'a workspace member'}.
-            </Subtitle>
-          </PageHeading>
-
-          <SummaryRow aria-label="Workspace summary">
-            <Tile $tone="brown">
-              <TileWatermark aria-hidden="true">R</TileWatermark>
-              <TileLabel>Roles assigned</TileLabel>
-              <TileValue>{session.roles.length}</TileValue>
-              <TileNote $tone="brown">
-                {session.roles.length === 1 ? 'One seat in this workspace' : 'Seats in this workspace'}
-              </TileNote>
-            </Tile>
-
-            <Tile $tone="sand">
-              <TileWatermark aria-hidden="true">P</TileWatermark>
-              <TileLabel>Permissions granted</TileLabel>
-              <TileValue>{session.permissions.length}</TileValue>
-              <TileNote $tone="sand">From your assigned roles</TileNote>
-            </Tile>
-
-            <Tile $tone="paper">
-              <TileWatermark aria-hidden="true">M</TileWatermark>
-              <TileLabel>Modules enabled</TileLabel>
-              <TileValue>
-                {enabledCount} / {flags.length}
-              </TileValue>
-              <TileNote $tone="paper">Workspace feature flags</TileNote>
-            </Tile>
-          </SummaryRow>
-
-          <SectionGrid>
-            <Panel>
-              <PanelHeading>
-                <div>
-                  <PanelTitle>Your access</PanelTitle>
-                  <PanelSub>Roles and permissions granted in this workspace.</PanelSub>
-                </div>
-                <PanelIcon aria-hidden="true">
-                  <ShieldCheck size={16} />
-                </PanelIcon>
-              </PanelHeading>
-
-              <MenuRoles>
-                {session.roles.map((role) => (
-                  <RoleBadge key={role.id}>{role.name}</RoleBadge>
-                ))}
-              </MenuRoles>
-
-              <PermissionDetails>
-                <summary>View {session.permissions.length} permissions</summary>
-                <PermissionList>
-                  {session.permissions.map((permission) => (
-                    <PermissionCode key={permission}>{permission}</PermissionCode>
-                  ))}
-                </PermissionList>
-              </PermissionDetails>
-            </Panel>
-
-            <Panel>
-              <PanelHeading>
-                <div>
-                  <PanelTitle>Workspace features</PanelTitle>
-                  <PanelSub>Modules enabled for {session.tenant.name}.</PanelSub>
-                </div>
-              </PanelHeading>
-
-              <FlagList>
-                {flags.map((flag) => (
-                  <FlagRow key={flag.key}>
-                    <div>
-                      <FlagName>{flag.label}</FlagName>
-                      <FlagDescription>{flag.description}</FlagDescription>
-                    </div>
-                    <FlagStatus $enabled={flag.enabled}>
-                      <FlagDot $enabled={flag.enabled} aria-hidden="true" />
-                      {flag.enabled ? 'On' : 'Off'}
-                    </FlagStatus>
-                  </FlagRow>
-                ))}
-              </FlagList>
-            </Panel>
-          </SectionGrid>
+          <Routes>
+            <Route path="/" element={<OverviewPage />} />
+            <Route
+              path="/projects"
+              element={
+                <RequirePermission permission="project:read">
+                  <ProjectsPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="/projects/:projectId"
+              element={
+                <RequirePermission permission="project:read">
+                  <ProjectDetailPage />
+                </RequirePermission>
+              }
+            />
+            <Route path="/access-denied" element={<AccessDeniedPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
         </Content>
       </MainColumn>
     </Shell>
+  );
+}
+
+export function AppShell() {
+  return (
+    <BrowserRouter>
+      <AppShellLayout />
+    </BrowserRouter>
   );
 }
