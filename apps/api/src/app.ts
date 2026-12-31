@@ -11,7 +11,9 @@ import { requestIdMiddleware } from './middleware/requestId.js';
 import { createTenantContext } from './middleware/tenantContext.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { memberRouter } from './modules/members/member.routes.js';
 import { projectRouter } from './modules/projects/project.routes.js';
+import { permissionRouter, roleRouter } from './modules/roles/role.routes.js';
 import { publicRouter } from './modules/public/public.routes.js';
 import { projectTaskRouter, taskRouter } from './modules/tasks/task.routes.js';
 
@@ -66,6 +68,9 @@ export function createApp(config: AppEnv = env): express.Express {
   const tenantContext = createTenantContext(config.BASE_DOMAIN);
   app.use('/api/v1/public', tenantContext, publicRouter);
   app.use('/api/v1/auth', tenantContext, authRouter);
+  app.use('/api/v1/permissions', tenantContext, permissionRouter);
+  app.use('/api/v1/roles', tenantContext, roleRouter);
+  app.use('/api/v1/members', tenantContext, memberRouter);
   app.use('/api/v1/projects/:id/tasks', tenantContext, projectTaskRouter);
   app.use('/api/v1/projects', tenantContext, projectRouter);
   app.use('/api/v1/tasks', tenantContext, taskRouter);

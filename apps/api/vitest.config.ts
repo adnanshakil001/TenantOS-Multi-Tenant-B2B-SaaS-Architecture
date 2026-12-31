@@ -4,8 +4,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/tests/**/*.test.ts'],
-    // Integration files each boot an in-memory mongod; cap parallelism to avoid
-    // exhausting memory and killing a worker mid-run.
-    maxWorkers: 2,
+    // Integration files each boot an in-memory mongod; run them serially so the
+    // added P4 suites cannot exhaust memory and kill a worker mid-run.
+    maxWorkers: 1,
   },
 });
