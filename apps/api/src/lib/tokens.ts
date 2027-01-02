@@ -35,6 +35,12 @@ export function generateRefreshToken(): { raw: string; hash: string } {
   return { raw, hash: hashToken(raw) };
 }
 
+/** Invite links carry 32 random bytes (base64url, 43 chars) and are stored only as SHA-256. */
+export function generateInviteToken(): { raw: string; hash: string } {
+  const raw = crypto.randomBytes(32).toString('base64url');
+  return { raw, hash: hashToken(raw) };
+}
+
 export function getAccessTokenTtlSeconds(): number {
   return parseDurationSeconds(env.ACCESS_TOKEN_TTL);
 }

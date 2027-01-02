@@ -5,11 +5,16 @@ import type { TenantModels } from '../db/tenantModels.js';
 export interface TenantActor {
   memberId: Types.ObjectId;
   email: string;
+  permissions: string[];
 }
 
 export function actorFromRequest(req: Request): TenantActor {
   const auth = req.auth!;
-  return { memberId: auth.member._id, email: auth.member.email };
+  return {
+    memberId: auth.member._id,
+    email: auth.member.email,
+    permissions: auth.permissions,
+  };
 }
 
 export interface TenantAuditInput {

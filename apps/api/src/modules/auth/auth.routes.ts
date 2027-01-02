@@ -1,6 +1,8 @@
 import {
   ERROR_CODES,
+  acceptInviteSchema,
   loginSchema,
+  type AcceptInviteInput,
   type AuthMeResponse,
   type LoginInput,
   type LoginResponse,
@@ -14,6 +16,7 @@ import { AppError } from '../../lib/errors.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { requireTenant } from '../../middleware/tenantContext.js';
 import { validateBody } from '../../middleware/validate.js';
+import { acceptInvite } from '../invites/invite.service.js';
 import { loginTenantUser, logoutTenantSession, rotateRefreshToken } from './auth.service.js';
 
 function requestMeta(req: Request): { ip?: string; userAgent?: string } {
@@ -76,6 +79,19 @@ authRouter.post(
         tenant: result.tenant,
         permissions: result.permissions,
       };
+      res.status(200).json({ data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.post(
+  '/accept-invite',
+  validateBody(acceptInviteSchema),
+  async (req, res, next) => {
+    try {
+      const data = await acceptInvite(req.tenant!, req.body as AcceptInviteInput);
       res.status(200).json({ data });
     } catch (err) {
       next(err);
